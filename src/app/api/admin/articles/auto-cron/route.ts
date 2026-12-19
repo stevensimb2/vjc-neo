@@ -1,0 +1,91 @@
+import crypto from "crypto";
+import { ArticleStatus } from "@prisma/client";
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { generateAndSaveArticle } from "@/lib/ai-writer";
+
+const cronBodySchema = z
+  .object({
+    seedKeyword: z.string().trim().max(200).optional(),
+    targetArea: z.string().trim().max(120).optional(),
+    category: z.string().trim().max(100).optional(),
+  })
+  .optional();
+
+function extractCronToken(request: NextRequest): string | null {
+  const headerToken = request.headers.get("x-cron-secret")?.trim();
+  if (headerToken) return headerToken;
+
+  const authHeader = request.headers.get("authorization")?.trim();
+  if (authHeader && authHeader.toLowerCase().startsWith("bearer ")) {
+    return authHeader.slice(7).trim() || null;
+  }
+
+  return null;
+}
+
+function isSecretMatch(provided: string, expected: string): boolean {
+  const providedBuf = Buffer.from(provided, "utf8");
+  const expectedBuf = Buffer.from(expected, "utf8");
+  if (providedBuf.length !== expectedBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+}
+
+export async function POST(request: NextRequest) {
+  const expectedSecret = process.env.CRON_SECRET?.trim();
+  if (!expectedSecret) {
+    return NextResponse.json(
+      { error: "CRON_SECRET is not configured." },
+      { status: 500 }
+    );
+  }
+
+  const providedToken = extractCronToken(request);
+  if (!providedToken || !isSecretMatch(providedToken, expectedSecret)) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  try {
+    const rawBody: unknown = await request.json().catch(() => undefined);
+    const parsed = cronBodySchema.safeParse(rawBody);
+    const input = parsed.success ? parsed.data : undefined;
+
+    const result = await generateAndSaveArticle({
+      seedKeyword: input?.seedKeyword,
+      targetArea: input?.targetArea,
+      category: input?.category,
+      status: ArticleStatus.PUBLISHED,
+    });
+
+    return NextResponse.json(
+      {
+        ok: true,
+        article: {
+          id: result.article.id,
+          slug: result.article.slug,
+          title: result.article.title,
+          status: result.article.status,
+          category: result.article.category,
+          targetArea: result.article.targetArea,
+          createdAt: result.article.createdAt.toISOString(),
+        },
+        wordCount: result.wordCount,
+        chosenTopic: result.chosenTopic,
+      },
+      { status: 201 }
+    );
+  } catch (error) {
+    console.error("[admin/articles/auto-cron POST] Error:", error);
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "Gagal menjalankan auto-generate artikel harian.",
+      },
+      { status: 500 }
+    );
+  }
+}
