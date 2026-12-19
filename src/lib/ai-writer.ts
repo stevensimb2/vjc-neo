@@ -1,5 +1,7 @@
 import { ArticleStatus, type Article } from "@prisma/client";
 import { z } from "zod";
+import { SEO_KEYWORDS } from "@/data/seo-keywords";
+import { SERVICE_AREAS } from "@/data/service-areas";
 import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
 
@@ -39,148 +41,22 @@ export interface GeneratedArticleResult {
   chosenTopic: TopicSeed;
 }
 
-export const HIGH_INTENT_CCTV_TOPICS: readonly TopicSeed[] = [
-  {
-    keyword: "jasa pasang CCTV rumah Jabodetabek bergaransi",
-    category: "CCTV Rumah",
-    targetArea: "Jabodetabek",
-  },
-  {
-    keyword: "harga paket pasang CCTV 4 kamera Jakarta",
-    category: "Paket CCTV",
-    targetArea: "Jakarta",
-  },
-  {
-    keyword: "harga paket pasang CCTV 8 kamera Bekasi",
-    category: "Paket CCTV",
-    targetArea: "Bekasi",
-  },
-  {
-    keyword: "jasa pasang CCTV kantor profesional Jakarta Selatan",
-    category: "CCTV Kantor",
-    targetArea: "Jakarta Selatan",
-  },
-  {
-    keyword: "jasa instalasi CCTV gudang dan logistik Tangerang",
-    category: "CCTV Gudang",
-    targetArea: "Tangerang",
-  },
-  {
-    keyword: "jasa pasang CCTV pabrik kawasan industri Bekasi",
-    category: "CCTV Pabrik",
-    targetArea: "Bekasi",
-  },
-  {
-    keyword: "paket pasang CCTV 16 kamera untuk gedung dan ruko",
-    category: "Paket CCTV",
-    targetArea: "Jabodetabek",
-  },
-  {
-    keyword: "jasa pasang CCTV toko dan minimarket Depok",
-    category: "CCTV Ritel",
-    targetArea: "Depok",
-  },
-  {
-    keyword: "jasa pasang CCTV ruko 3 lantai Tangerang Selatan",
-    category: "CCTV Ritel",
-    targetArea: "Tangerang Selatan",
-  },
-  {
-    keyword: "jasa pasang CCTV perumahan dan cluster Bogor",
-    category: "CCTV Perumahan",
-    targetArea: "Bogor",
-  },
-  {
-    keyword: "jasa pasang CCTV sekolah dan kampus Bandung",
-    category: "CCTV Institusi",
-    targetArea: "Bandung",
-  },
-  {
-    keyword: "jasa pasang CCTV masjid dan rumah ibadah Surabaya",
-    category: "CCTV Institusi",
-    targetArea: "Surabaya",
-  },
-  {
-    keyword: "perbandingan IP Camera vs CCTV Analog HD untuk bisnis",
-    category: "Panduan CCTV",
-    targetArea: "Indonesia",
-  },
-  {
-    keyword: "keunggulan CCTV ColorVu night vision warna malam hari",
-    category: "Panduan CCTV",
-    targetArea: "Indonesia",
-  },
-  {
-    keyword: "cara memilih NVR dan kapasitas harddisk backup rekaman CCTV",
-    category: "Panduan CCTV",
-    targetArea: "Indonesia",
-  },
-  {
-    keyword: "jasa service dan maintenance CCTV Jakarta Barat",
-    category: "Maintenance CCTV",
-    targetArea: "Jakarta Barat",
-  },
-  {
-    keyword: "jasa perbaikan CCTV mati dan setting online di HP",
-    category: "Maintenance CCTV",
-    targetArea: "Jabodetabek",
-  },
-  {
-    keyword: "jasa pasang access control pintu dan mesin absensi kantor",
-    category: "Access Control",
-    targetArea: "Jakarta",
-  },
-  {
-    keyword: "jasa instalasi sistem alarm keamanan rumah dan toko",
-    category: "Sistem Alarm",
-    targetArea: "Jabodetabek",
-  },
-  {
-    keyword: "tips menentukan titik pemasangan CCTV rumah anti blind spot",
-    category: "Panduan CCTV",
-    targetArea: "Indonesia",
-  },
-  {
-    keyword: "jasa pasang CCTV cafe dan restoran Bandung",
-    category: "CCTV Ritel",
-    targetArea: "Bandung",
-  },
-  {
-    keyword: "jasa pasang CCTV parkiran dan gerbang perumahan Semarang",
-    category: "CCTV Perumahan",
-    targetArea: "Semarang",
-  },
-  {
-    keyword: "estimasi biaya pasang CCTV wireless vs kabel LAN PoE",
-    category: "Paket CCTV",
-    targetArea: "Indonesia",
-  },
-  {
-    keyword: "rekomendasi kamera CCTV outdoor tahan air dan panas Surabaya",
-    category: "Panduan CCTV",
-    targetArea: "Surabaya",
-  },
-  {
-    keyword: "jasa pasang CCTV apotek dan klinik Jakarta Timur",
-    category: "CCTV Komersial",
-    targetArea: "Jakarta Timur",
-  },
-  {
-    keyword: "jasa upgrade CCTV lama ke sistem IP Camera 4K Depok",
-    category: "Maintenance CCTV",
-    targetArea: "Depok",
-  },
-];
+const PRIORITY_ORDER: Record<"high" | "medium" | "low", number> = {
+  high: 0,
+  medium: 1,
+  low: 2,
+};
+
+export const HIGH_INTENT_CCTV_TOPICS: readonly TopicSeed[] = [...SEO_KEYWORDS]
+  .sort((a, b) => PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority])
+  .map((item) => ({
+    keyword: item.keyword,
+    category: item.category,
+    targetArea: item.targetArea || "Jabodetabek",
+  }));
 
 const FALLBACK_ROTATION_AREAS = [
-  "Jakarta",
-  "Tangerang",
-  "Bekasi",
-  "Depok",
-  "Bogor",
-  "Bandung",
-  "Surabaya",
-  "Semarang",
+  ...SERVICE_AREAS.map((area) => area.name),
   "Jabodetabek",
 ];
 
@@ -277,21 +153,39 @@ function normalizeKeywords(rawKeywords: string | string[]): string {
 async function selectTopic(options?: GenerateArticleOptions): Promise<TopicSeed> {
   const customKeyword = options?.seedKeyword?.trim();
   if (customKeyword) {
+    const matched = SEO_KEYWORDS.find(
+      (item) => item.keyword.toLowerCase() === customKeyword.toLowerCase()
+    );
     return {
       keyword: customKeyword,
-      category: options?.category?.trim() || "Sistem Keamanan",
-      targetArea: options?.targetArea?.trim() || "Jabodetabek",
+      category: options?.category?.trim() || matched?.category || "Sistem Keamanan",
+      targetArea:
+        options?.targetArea?.trim() || matched?.targetArea || "Jabodetabek",
     };
   }
 
   const existing = await prisma.article.findMany({
-    select: { slug: true, title: true },
+    select: { slug: true, title: true, keywords: true },
   });
   const haystack = existing
-    .map((a) => `${a.slug} ${a.title}`.toLowerCase())
+    .map((a) => `${a.slug} ${a.title} ${a.keywords ?? ""}`.toLowerCase())
     .join(" | ");
 
-  const unused = HIGH_INTENT_CCTV_TOPICS.find((topic) => {
+  const filterCategory = options?.category?.trim().toLowerCase();
+  const filterArea = options?.targetArea?.trim().toLowerCase();
+  const filteredPool = HIGH_INTENT_CCTV_TOPICS.filter((topic) => {
+    if (filterCategory && topic.category.toLowerCase() !== filterCategory) {
+      return false;
+    }
+    if (filterArea && topic.targetArea.toLowerCase() !== filterArea) {
+      return false;
+    }
+    return true;
+  });
+  const candidatePool =
+    filteredPool.length > 0 ? filteredPool : HIGH_INTENT_CCTV_TOPICS;
+
+  const unused = candidatePool.find((topic) => {
     const coreWords = topic.keyword
       .toLowerCase()
       .split(/\s+/)
@@ -308,8 +202,7 @@ async function selectTopic(options?: GenerateArticleOptions): Promise<TopicSeed>
     };
   }
 
-  const base =
-    HIGH_INTENT_CCTV_TOPICS[existing.length % HIGH_INTENT_CCTV_TOPICS.length];
+  const base = candidatePool[existing.length % candidatePool.length];
   const area =
     options?.targetArea?.trim() ||
     FALLBACK_ROTATION_AREAS[existing.length % FALLBACK_ROTATION_AREAS.length];

@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Award,
   Building2,
-  Camera,
   Check,
   ClipboardCheck,
   Clock,
@@ -38,11 +37,11 @@ import {
   formatIndonesianDate,
   getBusinessConfig,
 } from "@/components/customer/site-config";
+import { SERVICE_AREAS } from "@/data/service-areas";
 import {
   ADDITIONAL_SERVICES,
   HOME_FAQS,
   INSTALLATION_STEPS,
-  JABODETABEK_AREAS,
   SECURITY_PACKAGES,
   VJC_ADVANTAGES,
 } from "@/components/customer/site-data";
@@ -157,38 +156,35 @@ export default async function HomePage() {
       <section className="relative overflow-hidden bg-[#0F172A] text-white">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(27,13,142,0.55),transparent_55%),radial-gradient(circle_at_bottom_left,rgba(14,165,233,0.18),transparent_50%)]"
+          className="vjc-grid-dark pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,black_70%,transparent)]"
         />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-sky-200">
-                <ShieldCheck className="h-4 w-4 text-[#0EA5E9]" aria-hidden="true" />
-                <span>
-                  {config.businessName} ({config.shortName}) • Spesialis CCTV
-                  Jabodetabek
-                </span>
-              </div>
+        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-7">
+              <p className="inline-flex items-center gap-2 border-l-2 border-[#0EA5E9] pl-3 text-sm font-semibold text-sky-200">
+                {config.businessName} ({config.shortName}) — spesialis CCTV
+                Jabodetabek
+              </p>
 
-              <h1 className="text-3xl leading-tight font-extrabold tracking-tight text-white sm:text-5xl sm:leading-[1.12]">
+              <h1 className="font-display mt-5 text-4xl leading-[1.04] font-extrabold text-white sm:text-5xl lg:text-[3.6rem]">
                 Jasa Pasang CCTV &amp; Sistem Keamanan Profesional untuk Rumah
                 &amp; Bisnis
               </h1>
 
-              <p className="max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+              <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg">
                 Lindungi keluarga, ruko, kantor, hingga gudang Anda dengan
                 instalasi kamera pengawas dan alarm yang rapi, jernih siang
                 malam, serta dapat dipantau langsung dari smartphone 24 jam.
               </p>
 
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <TrackedLink
                   eventType="whatsapp_click"
                   href={heroWaUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2.5 rounded-xl bg-[#10B981] px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-600 sm:text-base"
+                  className="inline-flex items-center justify-center gap-2.5 rounded-md bg-[#10B981] px-6 py-3.5 text-sm font-bold text-[#04231a] transition hover:bg-[#34d399] sm:text-base"
                 >
                   <MessageCircle className="h-5 w-5" aria-hidden="true" />
                   <span>Konsultasi WhatsApp ({config.phoneDisplay})</span>
@@ -196,149 +192,337 @@ export default async function HomePage() {
 
                 <Link
                   href="/kontak"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-white/10 sm:text-base"
+                  className="inline-flex items-center justify-center gap-2 rounded-md border border-white/30 px-6 py-3.5 text-sm font-bold text-white transition hover:border-white hover:bg-white/10 sm:text-base"
                 >
                   <span>Jadwalkan Survey Gratis</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
 
-              <div className="grid grid-cols-2 gap-4 border-t border-white/10 pt-6 sm:grid-cols-4">
-                <div>
-                  <p className="text-lg font-extrabold text-white sm:text-xl">
-                    Gratis
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    Survey Lokasi Jabodetabek
-                  </p>
-                </div>
-                <div>
-                  <p className="text-lg font-extrabold text-white sm:text-xl">
-                    1 Hari
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    Rata-rata Pasang Rumah/Ruko
-                  </p>
-                </div>
-                <div>
-                  <p className="text-lg font-extrabold text-white sm:text-xl">
-                    24 Jam
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    Pantau Live di Android &amp; iOS
-                  </p>
-                </div>
-                <div>
-                  <p className="text-lg font-extrabold text-white sm:text-xl">
-                    Resmi
-                  </p>
-                  <p className="mt-0.5 text-xs text-slate-400">
-                    Garansi Perangkat &amp; Jasa
-                  </p>
-                </div>
-              </div>
+              <p className="mt-4 text-sm text-slate-400">
+                Atau telepon langsung:{" "}
+                <TrackedLink
+                  eventType="phone_click"
+                  href={config.phoneHref}
+                  className="font-bold text-white underline decoration-[#0EA5E9] underline-offset-4 hover:text-sky-200"
+                >
+                  {config.phoneDisplay}
+                </TrackedLink>
+              </p>
+
+              <dl className="mt-10 grid grid-cols-2 border-t border-white/15 sm:grid-cols-4">
+                {[
+                  ["Gratis", "Survey lokasi Jabodetabek"],
+                  ["1 hari", "Rata-rata pasang rumah/ruko"],
+                  ["24 jam", "Pantau live di Android & iOS"],
+                  ["Resmi", "Garansi perangkat & jasa"],
+                ].map(([value, label]) => (
+                  <div
+                    key={value}
+                    className="border-b border-white/10 py-4 pr-4 sm:border-r sm:border-b-0 sm:px-4 sm:first:pl-0 sm:last:border-r-0"
+                  >
+                    <dt className="font-display text-2xl font-extrabold text-white">
+                      {value}
+                    </dt>
+                    <dd className="mt-1 text-xs leading-snug text-slate-400">
+                      {label}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
 
+            {/* Coverage plan: the signature visual */}
             <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-white/15 bg-white p-6 text-[#0F172A] shadow-2xl sm:p-7">
-                <div className="mb-5 flex items-start justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div>
-                    <p className="text-xs font-bold tracking-wider text-[#1B0D8E] uppercase">
-                      Standar Pengerjaan VJC
-                    </p>
-                    <h2 className="mt-1 text-xl font-extrabold text-[#0F172A]">
-                      Siap Pasang Terima Beres
-                    </h2>
-                  </div>
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B0D8E]/10 text-[#1B0D8E]">
-                    <Camera className="h-5 w-5" aria-hidden="true" />
-                  </div>
+              <figure className="vjc-frame border border-white/20 bg-[#0b1224]/80 p-4 sm:p-5">
+                <div className="mb-3 flex items-center justify-between text-xs font-semibold text-slate-400">
+                  <span>Denah titik kamera — contoh ruko</span>
+                  <span className="inline-flex items-center gap-1.5 text-sky-300">
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full bg-[#10B981]"
+                    />
+                    Tanpa blind spot
+                  </span>
                 </div>
 
-                <ul className="space-y-3.5 text-sm text-slate-700">
-                  <li className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#10B981]/15 text-[#10B981]">
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    <span>
-                      <strong>Pemetaan bebas blind spot</strong> untuk gerbang,
-                      parkir, kasir, hingga area gudang.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#10B981]/15 text-[#10B981]">
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    <span>
-                      <strong>Kabel rapi dengan pipa conduit</strong>, aman dari
-                      cuaca dan tidak merusak estetika bangunan.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#10B981]/15 text-[#10B981]">
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    <span>
-                      <strong>Perangkat original bergaransi</strong> (Hikvision,
-                      Dahua, HiLook, Ezviz) + HDD khusus surveillance.
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#10B981]/15 text-[#10B981]">
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    </span>
-                    <span>
-                      <strong>Setting aplikasi HP &amp; training</strong> hingga
-                      Anda lancar memantau dan memutar rekaman.
-                    </span>
-                  </li>
-                </ul>
+                <svg
+                  viewBox="0 0 480 350"
+                  role="img"
+                  aria-label="Denah contoh ruko dengan empat kamera CCTV yang menutup gerbang, halaman parkir, area kasir, dan gudang"
+                  className="h-auto w-full"
+                >
+                  {/* lot + building */}
+                  <path
+                    d="M40 40 H440 V320 H270 M170 320 H40 V40"
+                    fill="none"
+                    stroke="rgba(226,232,240,0.55)"
+                    strokeWidth="2"
+                  />
+                  <rect
+                    x="40"
+                    y="40"
+                    width="400"
+                    height="165"
+                    fill="rgba(27,13,142,0.22)"
+                    stroke="rgba(226,232,240,0.55)"
+                    strokeWidth="2"
+                  />
+                  <path
+                    d="M240 40 V205 M40 120 H240"
+                    stroke="rgba(226,232,240,0.3)"
+                    strokeWidth="1.5"
+                    strokeDasharray="4 4"
+                  />
+                  <path
+                    d="M170 320 H270"
+                    stroke="#0EA5E9"
+                    strokeWidth="2"
+                    strokeDasharray="2 5"
+                  />
 
-                <div className="mt-6 rounded-xl bg-slate-50 p-4 ring-1 ring-slate-200/80">
-                  <p className="text-xs font-semibold text-slate-500">
-                    Butuh estimasi cepat hari ini?
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                    <TrackedLink
-                      eventType="phone_click"
-                      href={config.phoneHref}
-                      className="inline-flex items-center gap-2 text-base font-extrabold text-[#1B0D8E] hover:underline"
-                    >
-                      <Phone className="h-4 w-4" aria-hidden="true" />
-                      {config.phoneDisplay}
-                    </TrackedLink>
-                    <a
-                      href="#konsultasi"
-                      className="text-xs font-bold text-[#0EA5E9] hover:text-[#1B0D8E]"
-                    >
-                      Isi Form Survey &rarr;
-                    </a>
-                  </div>
-                </div>
-              </div>
+                  {/* field-of-view cones */}
+                  <path
+                    className="vjc-fov vjc-fov-1"
+                    d="M232 213 L168 320 H300 Z"
+                    fill="rgba(14,165,233,0.26)"
+                  />
+                  <path
+                    className="vjc-fov vjc-fov-2"
+                    d="M56 306 L250 232 V318 Z"
+                    fill="rgba(14,165,233,0.2)"
+                  />
+                  <path
+                    className="vjc-fov vjc-fov-3"
+                    d="M52 52 L232 66 V190 Z"
+                    fill="rgba(14,165,233,0.26)"
+                  />
+                  <path
+                    className="vjc-fov vjc-fov-4"
+                    d="M428 52 L252 66 V190 Z"
+                    fill="rgba(14,165,233,0.2)"
+                  />
+
+                  {/* room + zone labels */}
+                  <g
+                    fill="rgba(203,213,225,0.85)"
+                    fontSize="11"
+                    fontWeight="600"
+                  >
+                    <text x="110" y="168">Kasir</text>
+                    <text x="320" y="168">Gudang</text>
+                    <text x="318" y="282">Halaman &amp; parkir</text>
+                    <text x="184" y="340">Gerbang</text>
+                  </g>
+
+                  {/* cameras */}
+                  {[
+                    { n: 1, x: 232, y: 213 },
+                    { n: 2, x: 56, y: 306 },
+                    { n: 3, x: 52, y: 52 },
+                    { n: 4, x: 428, y: 52 },
+                  ].map((cam) => (
+                    <g key={cam.n}>
+                      <circle
+                        cx={cam.x}
+                        cy={cam.y}
+                        r="11"
+                        fill="#0F172A"
+                        stroke="#0EA5E9"
+                        strokeWidth="2"
+                      />
+                      <text
+                        x={cam.x}
+                        y={cam.y + 4}
+                        textAnchor="middle"
+                        fontSize="12"
+                        fontWeight="800"
+                        fill="#ffffff"
+                      >
+                        {cam.n}
+                      </text>
+                    </g>
+                  ))}
+                </svg>
+
+                <figcaption className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 border-t border-white/10 pt-3 text-xs text-slate-300">
+                  <span>
+                    <b className="text-sky-300">1</b> Pintu &amp; teras depan
+                  </span>
+                  <span>
+                    <b className="text-sky-300">2</b> Pagar &amp; garasi
+                  </span>
+                  <span>
+                    <b className="text-sky-300">3</b> Area kasir
+                  </span>
+                  <span>
+                    <b className="text-sky-300">4</b> Gudang &amp; stok
+                  </span>
+                </figcaption>
+              </figure>
             </div>
           </div>
         </div>
       </section>
 
-      {/* PAKET CCTV & ALARM */}
-      <section id="paket" className="scroll-mt-20 bg-slate-50 py-16 sm:py-24">
+      {/* STANDAR PENGERJAAN */}
+      <section
+        aria-labelledby="standar-pengerjaan"
+        className="border-b border-slate-200 bg-white"
+      >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-3xl text-center">
-            <p className="text-xs font-bold tracking-wider text-[#1B0D8E] uppercase">
+          <h2 id="standar-pengerjaan" className="sr-only">
+            Standar pengerjaan VJC
+          </h2>
+          <ul className="grid grid-cols-1 divide-y divide-slate-200 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+            {[
+              [
+                "Pemetaan bebas blind spot",
+                "Gerbang, parkir, kasir, hingga area gudang.",
+              ],
+              [
+                "Kabel rapi dalam conduit",
+                "Aman dari cuaca dan tidak merusak tampilan bangunan.",
+              ],
+              [
+                "Perangkat original bergaransi",
+                "Hikvision, Dahua, HiLook, Ezviz + HDD surveillance.",
+              ],
+              [
+                "Setting aplikasi HP & training",
+                "Sampai Anda lancar memantau dan memutar rekaman.",
+              ],
+            ].map(([title, desc]) => (
+              <li key={title} className="flex gap-3 py-5 sm:px-5 lg:first:pl-0">
+                <Check
+                  className="mt-0.5 h-5 w-5 shrink-0 text-[#1B0D8E]"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="text-sm font-bold text-[#0F172A]">{title}</p>
+                  <p className="mt-0.5 text-sm leading-snug text-slate-600">
+                    {desc}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+
+      {/* PAKET CCTV & ALARM */}
+      <section id="paket" className="vjc-grid-light scroll-mt-20 py-16 sm:py-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-3xl">
+            <p className="text-sm font-bold text-[#1B0D8E]">
               Paket CCTV &amp; Alarm VJC
             </p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+            <h2 className="font-display mt-2 text-3xl font-extrabold text-[#0F172A] sm:text-5xl">
               Pilihan Paket untuk Rumah, Ruko, Kantor &amp; Gudang
             </h2>
-            <p className="mt-3 text-base text-slate-600">
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600">
               Seluruh paket sudah termasuk perangkat original, harddisk
               surveillance, jasa pemasangan rapi, dan konfigurasi pantau lewat
               HP. Jumlah titik dapat disesuaikan dengan kebutuhan lokasi Anda.
             </p>
           </div>
 
-          <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-4">
+          {/* Perbandingan cepat (desktop) */}
+          <div className="mt-10 hidden overflow-hidden border border-[#0F172A] bg-white lg:block">
+            <table className="w-full table-fixed border-collapse text-left text-sm">
+              <caption className="bg-[#0F172A] px-5 py-3 text-left text-sm font-bold text-white">
+                Perbandingan cepat paket CCTV VJC
+              </caption>
+              <thead>
+                <tr className="border-b border-slate-300">
+                  <th scope="col" className="w-32 px-5 py-3 text-xs font-semibold text-slate-500">
+                    Paket
+                  </th>
+                  {SECURITY_PACKAGES.map((pkg) => (
+                    <th
+                      key={pkg.id}
+                      scope="col"
+                      className={`px-5 py-3 align-top font-display text-base font-extrabold text-[#0F172A] ${
+                        pkg.featured ? "bg-[#1B0D8E]/[0.06]" : ""
+                      }`}
+                    >
+                      {pkg.name}
+                      {pkg.badge && (
+                        <span className="mt-1 block text-xs font-bold text-[#1B0D8E]">
+                          {pkg.badge}
+                        </span>
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                <tr>
+                  <th scope="row" className="px-5 py-4 text-xs font-semibold text-slate-500">
+                    Cocok untuk
+                  </th>
+                  {SECURITY_PACKAGES.map((pkg) => (
+                    <td
+                      key={pkg.id}
+                      className={`px-5 py-4 font-semibold text-[#0F172A] ${
+                        pkg.featured ? "bg-[#1B0D8E]/[0.06]" : ""
+                      }`}
+                    >
+                      {pkg.category}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row" className="px-5 py-4 text-xs font-semibold text-slate-500">
+                    Harga
+                  </th>
+                  {SECURITY_PACKAGES.map((pkg) => (
+                    <td
+                      key={pkg.id}
+                      className={`font-display px-5 py-4 text-lg font-extrabold text-[#1B0D8E] ${
+                        pkg.featured ? "bg-[#1B0D8E]/[0.06]" : ""
+                      }`}
+                    >
+                      {pkg.priceLabel}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row" className="px-5 py-4 text-xs font-semibold text-slate-500">
+                    Kamera
+                  </th>
+                  {SECURITY_PACKAGES.map((pkg) => (
+                    <td
+                      key={pkg.id}
+                      className={`px-5 py-4 text-slate-700 ${
+                        pkg.featured ? "bg-[#1B0D8E]/[0.06]" : ""
+                      }`}
+                    >
+                      {pkg.cameraSpec}
+                    </td>
+                  ))}
+                </tr>
+                <tr>
+                  <th scope="row" className="px-5 py-4 text-xs font-semibold text-slate-500">
+                    Sudah termasuk
+                  </th>
+                  {SECURITY_PACKAGES.map((pkg) => (
+                    <td
+                      key={pkg.id}
+                      className={`px-5 py-4 leading-snug text-slate-700 ${
+                        pkg.featured ? "bg-[#1B0D8E]/[0.06]" : ""
+                      }`}
+                    >
+                      {pkg.highlightSummary}
+                    </td>
+                  ))}
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-4">
             {SECURITY_PACKAGES.map((pkg) => {
               const Icon = getPackageIcon(pkg.category);
               const pkgWaUrl = buildWhatsAppUrl(
@@ -349,23 +533,23 @@ export default async function HomePage() {
               return (
                 <article
                   key={pkg.id}
-                  className={`flex flex-col rounded-2xl border bg-white p-6 transition ${
+                  className={`flex flex-col border bg-white p-6 ${
                     pkg.featured
-                      ? "border-[#1B0D8E] shadow-lg ring-2 ring-[#1B0D8E]/10"
-                      : "border-slate-200 shadow-xs hover:border-[#1B0D8E]/40 hover:shadow-md"
+                      ? "border-[#1B0D8E] border-t-[6px]"
+                      : "border-slate-300 border-t-[6px] border-t-[#0F172A]"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B0D8E]/10 px-2.5 py-1 text-xs font-bold text-[#1B0D8E]">
-                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#1B0D8E]">
+                      <Icon className="h-4 w-4" aria-hidden="true" />
                       {pkg.category}
                     </span>
                     {pkg.badge && (
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        className={`px-2 py-0.5 text-xs font-bold ${
                           pkg.featured
                             ? "bg-[#1B0D8E] text-white"
-                            : "bg-sky-50 text-[#0284C7]"
+                            : "bg-slate-100 text-slate-700"
                         }`}
                       >
                         {pkg.badge}
@@ -373,15 +557,15 @@ export default async function HomePage() {
                     )}
                   </div>
 
-                  <h3 className="mt-4 text-lg font-extrabold text-[#0F172A]">
+                  <h3 className="font-display mt-4 text-xl leading-tight font-extrabold text-[#0F172A]">
                     {pkg.name}
                   </h3>
                   <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                     {pkg.tagline}
                   </p>
 
-                  <div className="mt-5 rounded-xl bg-slate-50 px-4 py-3 ring-1 ring-slate-200/70">
-                    <p className="text-xl font-extrabold text-[#1B0D8E]">
+                  <div className="mt-5 border-y border-slate-200 py-4">
+                    <p className="font-display text-2xl font-extrabold text-[#1B0D8E]">
                       {pkg.priceLabel}
                     </p>
                     <p className="mt-1 text-xs font-medium text-slate-600">
@@ -389,11 +573,11 @@ export default async function HomePage() {
                     </p>
                   </div>
 
-                  <ul className="mt-5 flex-1 space-y-2.5 text-xs leading-relaxed text-slate-700 sm:text-sm">
+                  <ul className="mt-5 flex-1 space-y-2.5 text-sm leading-relaxed text-slate-700">
                     {pkg.features.map((feature) => (
                       <li key={feature} className="flex items-start gap-2">
                         <Check
-                          className="mt-0.5 h-4 w-4 shrink-0 text-[#10B981]"
+                          className="mt-1 h-4 w-4 shrink-0 text-[#1B0D8E]"
                           aria-hidden="true"
                         />
                         <span>{feature}</span>
@@ -401,15 +585,15 @@ export default async function HomePage() {
                     ))}
                   </ul>
 
-                  <div className="mt-6 space-y-2 pt-2">
+                  <div className="mt-6 space-y-2">
                     <TrackedLink
                       eventType="whatsapp_click"
                       href={pkgWaUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                      className={`inline-flex w-full items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-bold transition ${
                         pkg.featured
-                          ? "bg-[#10B981] text-white hover:bg-emerald-600"
+                          ? "bg-[#10B981] text-[#04231a] hover:bg-[#34d399]"
                           : "bg-[#1B0D8E] text-white hover:bg-[#140a6d]"
                       }`}
                     >
@@ -418,7 +602,7 @@ export default async function HomePage() {
                     </TrackedLink>
                     <Link
                       href="/kontak"
-                      className="inline-flex w-full items-center justify-center rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                      className="inline-flex w-full items-center justify-center rounded-md border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:border-[#1B0D8E] hover:text-[#1B0D8E]"
                     >
                       Minta RAB &amp; Survey Gratis
                     </Link>
@@ -429,13 +613,13 @@ export default async function HomePage() {
           </div>
 
           {/* Layanan Tambahan */}
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="mt-10 grid grid-cols-1 border border-slate-300 bg-white md:grid-cols-3 md:divide-x md:divide-slate-300">
             {ADDITIONAL_SERVICES.map((svc) => (
               <div
                 key={svc.title}
-                className="rounded-2xl border border-slate-200 bg-white p-5"
+                className="border-b border-slate-300 p-5 last:border-b-0 md:border-b-0"
               >
-                <h3 className="text-base font-bold text-[#0F172A]">
+                <h3 className="font-display text-base font-extrabold text-[#0F172A]">
                   {svc.title}
                 </h3>
                 <p className="mt-2 text-sm leading-relaxed text-slate-600">
@@ -451,10 +635,10 @@ export default async function HomePage() {
       <section id="keunggulan" className="scroll-mt-20 bg-white py-16 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <p className="text-xs font-bold tracking-wider text-[#1B0D8E] uppercase">
+            <p className="text-sm font-bold text-[#1B0D8E]">
               Keunggulan Vens Jaya Computindo
             </p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+            <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
               Mengapa Pemilik Rumah &amp; Bisnis Mempercayakan Keamanan pada VJC
             </h2>
             <p className="mt-3 text-base text-slate-600">
@@ -489,10 +673,10 @@ export default async function HomePage() {
           {/* Alur Pemasangan */}
           <div className="mt-16 rounded-3xl bg-[#0F172A] p-7 text-white sm:p-10">
             <div className="max-w-2xl">
-              <p className="text-xs font-bold tracking-wider text-[#0EA5E9] uppercase">
+              <p className="text-sm font-bold text-[#0EA5E9]">
                 Proses Mudah &amp; Transparan
               </p>
-              <h2 className="mt-2 text-2xl font-extrabold sm:text-3xl">
+              <h2 className="font-display mt-2 text-3xl font-extrabold sm:text-3xl">
                 4 Langkah Pemasangan CCTV di Vens Jaya Computindo
               </h2>
             </div>
@@ -522,65 +706,72 @@ export default async function HomePage() {
       {/* AREA LAYANAN JABODETABEK */}
       <section
         id="area-layanan"
-        className="scroll-mt-20 bg-slate-50 py-16 sm:py-24"
+        className="scroll-mt-20 bg-[#0F172A] py-16 text-white sm:py-24"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div className="max-w-2xl">
-              <p className="text-xs font-bold tracking-wider text-[#1B0D8E] uppercase">
-                Area Layanan Jabodetabek
-              </p>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
-                Tim Teknisi Siap Survey &amp; Pasang ke Lokasi Anda
-              </h2>
-              <p className="mt-3 text-base text-slate-600">
-                Melayani pemasangan baru, upgrade kamera, dan perawatan sistem
-                keamanan di seluruh wilayah Jakarta, Bogor, Depok, Tangerang,
-                Tangerang Selatan, dan Bekasi.
-              </p>
-            </div>
-            <Link
-              href="/kontak"
-              className="inline-flex items-center gap-2 self-start rounded-xl bg-[#1B0D8E] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#140a6d] lg:self-auto"
-            >
-              <span>Cek Jadwal Teknisi di Area Anda</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {JABODETABEK_AREAS.map((area) => (
-              <div
-                key={area.name}
-                className="rounded-2xl border border-slate-200 bg-white p-6"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-[#0284C7]">
-                      <MapPin className="h-4 w-4" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h3 className="text-base font-extrabold text-[#0F172A]">
-                        {area.name}
-                      </h3>
-                      <p className="text-xs font-medium text-slate-500">
-                        {area.region}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <p className="mt-4 text-sm leading-relaxed text-slate-700">
-                  <span className="font-semibold text-[#0F172A]">
-                    Cakupan:{" "}
-                  </span>
-                  {area.districts}
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
+            <div className="lg:col-span-4">
+              <div className="lg:sticky lg:top-28">
+                <p className="text-sm font-bold text-[#0EA5E9]">
+                  Area Layanan Jabodetabek
                 </p>
-                <p className="mt-2 text-xs leading-relaxed text-slate-500">
-                  {area.focus}
+                <h2 className="font-display mt-2 text-3xl font-extrabold text-white sm:text-4xl">
+                  Tim Teknisi Siap Survey &amp; Pasang ke Lokasi Anda
+                </h2>
+                <p className="mt-4 text-base leading-relaxed text-slate-300">
+                  Melayani pemasangan baru, upgrade kamera, dan perawatan
+                  sistem keamanan di seluruh wilayah Jakarta, Bogor, Depok,
+                  Tangerang, Tangerang Selatan, dan Bekasi.
                 </p>
+                <Link
+                  href="/kontak"
+                  className="mt-6 inline-flex items-center gap-2 rounded-md bg-white px-5 py-3 text-sm font-bold text-[#0F172A] transition hover:bg-sky-100"
+                >
+                  <span>Cek Jadwal Teknisi di Area Anda</span>
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
               </div>
-            ))}
+            </div>
+
+            <ul className="border-t border-white/20 lg:col-span-8">
+              {SERVICE_AREAS.map((area) => (
+                <li
+                  key={area.slug}
+                  className="grid grid-cols-1 gap-2 border-b border-white/15 py-5 sm:grid-cols-12 sm:gap-6"
+                >
+                  <div className="sm:col-span-4">
+                    <h3 className="font-display flex items-center gap-2 text-lg font-extrabold text-white">
+                      <MapPin
+                        className="h-4 w-4 shrink-0 text-[#0EA5E9]"
+                        aria-hidden="true"
+                      />
+                      {area.name}
+                    </h3>
+                    <p className="mt-0.5 pl-6 text-xs font-medium text-slate-400">
+                      {area.province}
+                    </p>
+                  </div>
+                  <div className="sm:col-span-8">
+                    <p className="text-sm leading-relaxed text-slate-200">
+                      <span className="font-semibold text-white">
+                        Cakupan:{" "}
+                      </span>
+                      {area.kecamatan.join(", ")}
+                    </p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                      {area.description}
+                    </p>
+                    {area.highlights.length > 0 && (
+                      <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-sky-300">
+                        {area.highlights.map((highlight) => (
+                          <span key={highlight}>{highlight}</span>
+                        ))}
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
@@ -591,10 +782,10 @@ export default async function HomePage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div>
-                <p className="text-xs font-bold tracking-wider text-[#1B0D8E] uppercase">
+                <p className="text-sm font-bold text-[#1B0D8E]">
                   Edukasi &amp; Panduan Keamanan
                 </p>
-                <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+                <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
                   Artikel Terbaru dari Tim Teknis VJC
                 </h2>
               </div>
@@ -657,10 +848,10 @@ export default async function HomePage() {
       <section id="faq" className="scroll-mt-20 bg-slate-50 py-16 sm:py-24">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
-            <p className="text-xs font-bold tracking-wider text-[#1B0D8E] uppercase">
+            <p className="text-sm font-bold text-[#1B0D8E]">
               Pertanyaan Umum (FAQ)
             </p>
-            <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
+            <h2 className="font-display mt-2 text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl">
               Informasi Seputar Pemasangan CCTV &amp; Alarm
             </h2>
             <p className="mt-3 text-base text-slate-600">
@@ -681,7 +872,7 @@ export default async function HomePage() {
           <div className="grid grid-cols-1 gap-10 rounded-3xl border border-slate-200 bg-slate-50 p-6 sm:p-10 lg:grid-cols-12 lg:p-12">
             <div className="flex flex-col justify-between space-y-6 lg:col-span-5">
               <div className="space-y-4">
-                <p className="text-xs font-bold tracking-wider text-[#1B0D8E] uppercase">
+                <p className="text-sm font-bold text-[#1B0D8E]">
                   Konsultasi &amp; Survey Lokasi Gratis
                 </p>
                 <h2 className="text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">

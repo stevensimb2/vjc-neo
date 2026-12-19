@@ -135,17 +135,17 @@ async function main(): Promise<void> {
     }
   }
 
-  // 3. /api/admin/* must be 401 unauthenticated
+  // 3. Protected admin & leads-finder APIs must be 401 unauthenticated
   {
-    const adminPaths = [
+    const getAuthPaths = [
       "/api/admin/leads",
       "/api/admin/articles",
-      "/api/admin/leads-finder",
       "/api/admin/settings",
+      "/api/leads-finder/leads",
     ];
     let all401 = true;
     const details: string[] = [];
-    for (const p of adminPaths) {
+    for (const p of getAuthPaths) {
       try {
         const res = await fetch(`${BASE}${p}`, {
           method: "GET",
@@ -161,12 +161,20 @@ async function main(): Promise<void> {
         details.push(`${p}→ERR`);
       }
     }
-    addCheck("GET /api/admin/* unauthenticated → 401", all401, details.join(", "));
+    addCheck(
+      "GET admin/leads-finder unauth → 401",
+      all401,
+      details.join(", ")
+    );
 
-    // a POST without auth must not be 200 either
+    const postAuthPaths = [
+      "/api/admin/articles",
+      "/api/leads-finder/search",
+      "/api/leads-finder/send-email",
+    ];
     let postAll = true;
     const postDetails: string[] = [];
-    for (const p of adminPaths) {
+    for (const p of postAuthPaths) {
       const res = await postJson(p, {});
       if (!res) {
         postAll = false;
@@ -179,7 +187,7 @@ async function main(): Promise<void> {
       }
     }
     addCheck(
-      "POST /api/admin/* unauthenticated → 401/400",
+      "POST admin/leads-finder unauth → 401/400",
       postAll,
       postDetails.join(", ")
     );

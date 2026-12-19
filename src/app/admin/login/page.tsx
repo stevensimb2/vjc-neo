@@ -16,7 +16,7 @@ export default async function AdminLoginPage() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-[#0F172A] via-[#131747] to-[#1B0D8E] p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#0F172A] via-[#131747] to-[#1B0D8E] p-4">
       <LoginForm />
     </div>
   );

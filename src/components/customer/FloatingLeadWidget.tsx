@@ -32,16 +32,16 @@ export function FloatingLeadWidget({
   )}`;
 
   return (
-    <div className="fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3 sm:right-6 sm:bottom-6">
+    <div className="fixed inset-x-0 bottom-0 z-50 flex flex-col items-end gap-3 md:inset-x-auto md:right-6 md:bottom-6">
       {open && (
         <div
           role="dialog"
           aria-label="Formulir Konsultasi Cepat Vens Jaya Computindo"
-          className="w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+          className="mx-3 w-[calc(100%-1.5rem)] max-w-sm overflow-hidden border border-slate-300 bg-white shadow-2xl md:mx-0 md:w-[24rem]"
         >
           <div className="flex items-center justify-between bg-[#0F172A] px-5 py-4 text-white">
             <div>
-              <p className="text-xs font-semibold tracking-wide text-[#0EA5E9]">
+              <p className="text-xs font-semibold text-[#0EA5E9]">
                 VENS JAYA COMPUTINDO (VJC)
               </p>
               <h2 className="mt-0.5 text-base font-bold">
@@ -69,16 +69,16 @@ export function FloatingLeadWidget({
         </div>
       )}
 
-      <div className="flex items-center gap-2.5">
+      <div className="grid w-full grid-cols-2 border-t border-white/15 bg-[#0F172A] pb-[env(safe-area-inset-bottom)] md:flex md:w-auto md:items-center md:gap-2.5 md:border-0 md:bg-transparent md:pb-0">
         <button
           type="button"
           onClick={() => setOpen((prev) => !prev)}
           aria-expanded={open}
-          className="inline-flex items-center gap-2 rounded-full bg-[#1B0D8E] px-4 py-3 text-sm font-semibold text-white shadow-lg ring-1 ring-white/15 transition hover:bg-[#140a6d]"
+          className="inline-flex items-center justify-center gap-2 bg-[#1B0D8E] px-4 py-4 text-sm font-bold text-white transition hover:bg-[#140a6d] md:rounded-md md:py-3 md:shadow-lg md:ring-1 md:ring-white/15"
         >
           <ClipboardCheck className="h-4 w-4 text-[#0EA5E9]" aria-hidden="true" />
-          <span className="hidden sm:inline">Survey Gratis</span>
-          <span className="sm:hidden">Konsultasi</span>
+          <span className="hidden md:inline">Survey Gratis</span>
+          <span className="md:hidden">Survey Gratis</span>
         </button>
 
         <a
@@ -87,7 +87,7 @@ export function FloatingLeadWidget({
           rel="noopener noreferrer"
           aria-label={`Chat WhatsApp Vens Jaya Computindo ${phoneDisplay}`}
           onClick={() => trackEvent("whatsapp_click")}
-          className="inline-flex items-center gap-2 rounded-full bg-[#10B981] px-4 py-3 text-sm font-semibold text-white shadow-lg transition hover:bg-emerald-600"
+          className="inline-flex items-center justify-center gap-2 bg-[#10B981] px-4 py-4 text-sm font-bold text-[#04231a] transition hover:bg-[#34d399] md:rounded-md md:py-3 md:shadow-lg"
         >
           <MessageCircle className="h-5 w-5" aria-hidden="true" />
           <span>WhatsApp</span>

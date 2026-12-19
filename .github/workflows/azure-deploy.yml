@@ -1,0 +1,91 @@
+# Required GitHub Secrets:
+#   - AZURE_CREDENTIALS          (Service Principal JSON for azure/login@v2)
+#   - ACR_USERNAME               (Azure Container Registry admin username)
+#   - ACR_PASSWORD               (Azure Container Registry admin password)
+#
+# Required GitHub Repository Variables (vars):
+#   - AZURE_CONTAINER_REGISTRY   (e.g. myregistry.azurecr.io)
+#   - AZURE_CONTAINER_APP_NAME   (Azure Container App name)
+#   - AZURE_RESOURCE_GROUP       (Azure Resource Group name)
+#
+# Note: For Azure App Service (Web App for Containers) instead of Container Apps,
+# replace `azure/container-apps-deploy-action@v2` with `azure/webapps-deploy@v3`
+# using `app-name`, `images`, and `publish-profile` (or OIDC login).
+
+name: Build & Deploy VJC to Azure
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: vens-jaya-computindo
+  NODE_VERSION: "22"
+
+jobs:
+  verify:
+    name: Typecheck, Lint & Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma client
+        run: npx prisma generate
+
+      - name: TypeScript type check
+        run: npx tsc --noEmit
+
+      - name: ESLint check
+        run: npm run lint
+
+      - name: Production Next.js build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
+  deploy:
+    name: Build Container & Deploy to Azure
+    runs-on: ubuntu-latest
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Log in to Azure
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Log in to Azure Container Registry
+        run: |
+          echo "${{ secrets.ACR_PASSWORD }}" | docker login "${{ vars.AZURE_CONTAINER_REGISTRY }}" -u "${{ secrets.ACR_USERNAME }}" --password-stdin
+
+      - name: Build and push Docker image
+        run: |
+          IMAGE_BASE="${{ vars.AZURE_CONTAINER_REGISTRY }}/${{ env.IMAGE_NAME }}"
+          docker build -t "${IMAGE_BASE}:${{ github.sha }}" -t "${IMAGE_BASE}:latest" .
+          docker push "${IMAGE_BASE}:${{ github.sha }}"
+          docker push "${IMAGE_BASE}:latest"
+
+      - name: Deploy to Azure Container Apps
+        uses: azure/container-apps-deploy-action@v2
+        with:
+          containerAppName: ${{ vars.AZURE_CONTAINER_APP_NAME }}
+          resourceGroup: ${{ vars.AZURE_RESOURCE_GROUP }}
+          imageToDeploy: ${{ vars.AZURE_CONTAINER_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}

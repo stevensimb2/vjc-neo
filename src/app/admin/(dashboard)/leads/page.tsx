@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 export default async function AdminLeadsPage() {
   let leads: SerializedLead[] = [];
-  let counts: LeadStatusCounts = createEmptyLeadCounts();
+  const counts: LeadStatusCounts = createEmptyLeadCounts();
   let dbWarning: string | null = null;
 
   try {

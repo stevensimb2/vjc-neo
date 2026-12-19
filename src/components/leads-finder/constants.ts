@@ -1,3 +1,5 @@
+import { SERVICE_AREAS } from "@/data/service-areas";
+
 export const JABODETABEK_AREAS = [
   "Jakarta Selatan",
   "Jakarta Pusat",
@@ -31,17 +33,28 @@ export interface BoundingBox {
   east: number;
 }
 
-export const AREA_BOUNDING_BOXES: Record<JabodetabekArea, BoundingBox> = {
-  "Jakarta Selatan": { south: -6.37, west: 106.74, north: -6.205, east: 106.875 },
-  "Jakarta Pusat": { south: -6.225, west: 106.795, north: -6.14, east: 106.875 },
-  "Jakarta Barat": { south: -6.225, west: 106.685, north: -6.1, east: 106.82 },
-  "Jakarta Utara": { south: -6.165, west: 106.73, north: -6.085, east: 106.97 },
-  "Jakarta Timur": { south: -6.37, west: 106.845, north: -6.17, east: 106.975 },
-  Bogor: { south: -6.66, west: 106.72, north: -6.52, east: 106.865 },
-  Depok: { south: -6.46, west: 106.74, north: -6.33, east: 106.915 },
-  Tangerang: { south: -6.28, west: 106.56, north: -6.1, east: 106.75 },
-  Bekasi: { south: -6.38, west: 106.93, north: -6.16, east: 107.07 },
-};
+const serviceAreaBounds = new Map<string, BoundingBox>(
+  SERVICE_AREAS.map((area) => [
+    area.name,
+    {
+      south: area.bounds[0],
+      west: area.bounds[1],
+      north: area.bounds[2],
+      east: area.bounds[3],
+    },
+  ])
+);
+
+export const AREA_BOUNDING_BOXES: Record<JabodetabekArea, BoundingBox> =
+  Object.fromEntries(
+    JABODETABEK_AREAS.map((areaName) => {
+      const bbox = serviceAreaBounds.get(areaName);
+      if (!bbox) {
+        throw new Error(`Missing SERVICE_AREAS bounds for ${areaName}`);
+      }
+      return [areaName, bbox];
+    })
+  ) as Record<JabodetabekArea, BoundingBox>;
 
 export interface CategoryQueryConfig {
   googleQuery: string;

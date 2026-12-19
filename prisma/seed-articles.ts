@@ -1,5 +1,20 @@
 import { PrismaClient, ArticleStatus } from "@prisma/client";
 
+if (!process.env.DATABASE_URL) {
+  try {
+    process.loadEnvFile?.(".env");
+  } catch {
+    // .env is optional when env vars are injected externally
+  }
+}
+if (!process.env.DATABASE_URL) {
+  try {
+    process.loadEnvFile?.(".env.local");
+  } catch {
+    // .env.local is optional
+  }
+}
+
 const prisma = new PrismaClient();
 
 const ARTICLES = [
@@ -266,5 +281,60 @@ Hubungi VJC di +62 851 7303 8819 untuk layanan service CCTV Anda.`,
   }
 ];
 
-// Skip database seeding in this environment
-console.log("Database URL not set. Skipping seed.");
+const TARGET_AREA_BY_SLUG: Record<string, string> = {
+  "jasa-pasang-cctv-jakarta-selatan": "Jakarta Selatan",
+  "jasa-pasang-cctv-jakarta": "Jakarta",
+  "jasa-pasang-cctv-depok-bogor": "Depok & Bogor",
+  "jasa-pasang-cctv-tangerang-bekasi": "Tangerang & Bekasi",
+};
+
+async function main() {
+  if (!process.env.DATABASE_URL?.trim()) {
+    throw new Error(
+      "DATABASE_URL is not set. Configure .env or export DATABASE_URL before running prisma/seed-articles.ts."
+    );
+  }
+
+  let count = 0;
+  for (const article of ARTICLES) {
+    const targetArea = TARGET_AREA_BY_SLUG[article.slug] || "Jabodetabek";
+    await prisma.article.upsert({
+      where: { slug: article.slug },
+      update: {
+        title: article.title,
+        metaTitle: article.metaTitle,
+        metaDescription: article.metaDescription,
+        keywords: article.keywords,
+        category: article.category,
+        contentMarkdown: article.contentMarkdown,
+        faqJson: article.faqJson,
+        status: article.status,
+        targetArea,
+      },
+      create: {
+        slug: article.slug,
+        title: article.title,
+        metaTitle: article.metaTitle,
+        metaDescription: article.metaDescription,
+        keywords: article.keywords,
+        category: article.category,
+        contentMarkdown: article.contentMarkdown,
+        faqJson: article.faqJson,
+        status: article.status,
+        targetArea,
+      },
+    });
+    count += 1;
+  }
+
+  console.log(`[seed-articles] Upserted ${count} articles successfully.`);
+}
+
+main()
+  .catch((error: unknown) => {
+    console.error("[seed-articles] Failed:", error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

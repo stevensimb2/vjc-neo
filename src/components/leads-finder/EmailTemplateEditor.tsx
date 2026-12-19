@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Eye, FileText, RotateCcw, Sparkles } from "lucide-react";
+import { EMAIL_TEMPLATES } from "@/data/email-templates";
 import {
   DEFAULT_OUTREACH_TEMPLATE,
   renderTemplateText,
@@ -34,6 +35,30 @@ export function EmailTemplateEditor({
   senderPhone,
 }: EmailTemplateEditorProps) {
   const [showPreview, setShowPreview] = useState(false);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
+
+  const coldOutreachTemplates = EMAIL_TEMPLATES.filter(
+    (tpl) => tpl.category === "cold-outreach"
+  );
+  const followUpTemplates = EMAIL_TEMPLATES.filter(
+    (tpl) => tpl.category === "follow-up"
+  );
+  const otherTemplates = EMAIL_TEMPLATES.filter(
+    (tpl) => tpl.category !== "cold-outreach" && tpl.category !== "follow-up"
+  );
+
+  function handleSelectTemplate(templateId: string) {
+    setSelectedTemplateId(templateId);
+    if (!templateId) {
+      onReset();
+      return;
+    }
+    const tpl = EMAIL_TEMPLATES.find((item) => item.id === templateId);
+    if (tpl) {
+      onSubjectChange(tpl.subject);
+      onBodyChange(tpl.bodyText);
+    }
+  }
 
   const previewVars = {
     businessName: previewLead?.businessName || "PT Maju Logistik Nusantara",
@@ -80,7 +105,10 @@ export function EmailTemplateEditor({
           </button>
           <button
             type="button"
-            onClick={onReset}
+            onClick={() => {
+              setSelectedTemplateId("");
+              onReset();
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -92,6 +120,50 @@ export function EmailTemplateEditor({
       <div className="p-5 space-y-4">
         {!showPreview ? (
           <>
+            <div>
+              <label
+                htmlFor="outreach-template-select"
+                className="mb-1.5 block text-xs font-semibold text-slate-700"
+              >
+                Pilih Template Email
+              </label>
+              <select
+                id="outreach-template-select"
+                value={selectedTemplateId}
+                onChange={(e) => handleSelectTemplate(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-[#0F172A] focus:border-[#1B0D8E] focus:outline-none focus:ring-2 focus:ring-[#1B0D8E]/15"
+              >
+                <option value="">Default — Proposal B2B Umum VJC</option>
+                {coldOutreachTemplates.length > 0 && (
+                  <optgroup label="Cold Outreach">
+                    {coldOutreachTemplates.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {followUpTemplates.length > 0 && (
+                  <optgroup label="Follow-Up">
+                    {followUpTemplates.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {otherTemplates.length > 0 && (
+                  <optgroup label="Lainnya">
+                    {otherTemplates.map((tpl) => (
+                      <option key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+            </div>
+
             <div>
               <label
                 htmlFor="outreach-subject"

@@ -60,12 +60,6 @@ function assertChecks(
   );
 }
 
-function fetchStatus(url: string): Promise<number | null> {
-  return fetch(url, { redirect: "follow" })
-    .then((res) => res.status)
-    .catch(() => null);
-}
-
 async function get(url: string): Promise<string | null> {
   try {
     const res = await fetch(url);

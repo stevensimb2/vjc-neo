@@ -31,7 +31,7 @@ export default async function AdminOverviewPage() {
     aiSources: [],
     topPages: [],
   };
-  let leadCounts: LeadStatusCounts = createEmptyLeadCounts();
+  const leadCounts: LeadStatusCounts = createEmptyLeadCounts();
   let recentLeads: SerializedLead[] = [];
   let dbWarning: string | null = null;
 

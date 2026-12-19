@@ -1,5 +1,4 @@
-import Link from "next/link";
-import { Lock } from "lucide-react";
+import { redirect } from "next/navigation";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getSetting } from "@/lib/settings";
@@ -18,29 +17,7 @@ export default async function LeadsFinderPage() {
   const session = await getAdminSession();
 
   if (!session) {
-    return (
-      <div className="mx-auto max-w-lg rounded-xl border border-slate-200 bg-white p-8 text-center shadow-xs">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-[#1B0D8E]/10 text-[#1B0D8E]">
-          <Lock className="h-6 w-6" />
-        </div>
-        <h1 className="text-lg font-bold text-[#0F172A]">
-          Sesi Admin Diperlukan
-        </h1>
-        <p className="mt-2 text-sm text-slate-600">
-          Silakan login ke panel admin Vens Jaya Computindo terlebih dahulu
-          untuk mengakses modul Jabodetabek Lead Finder &amp; Azure Email
-          Outreach.
-        </p>
-        <div className="mt-6 flex justify-center gap-3">
-          <Link
-            href="/admin"
-            className="rounded-lg bg-[#1B0D8E] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#150A6E]"
-          >
-            Kembali ke Admin
-          </Link>
-        </div>
-      </div>
-    );
+    redirect("/admin/login");
   }
 
   let initialLeads: OutreachLeadDTO[] = [];

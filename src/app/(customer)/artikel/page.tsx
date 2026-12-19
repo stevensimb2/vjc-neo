@@ -142,7 +142,7 @@ export default async function ArtikelIndexPage({
       />
 
       {/* HEADER */}
-      <section className="bg-[#0F172A] py-14 text-white sm:py-16">
+      <section className="vjc-grid-dark bg-[#0F172A] py-14 text-white sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <nav
             aria-label="Breadcrumb"
@@ -156,7 +156,7 @@ export default async function ArtikelIndexPage({
           </nav>
 
           <div className="max-w-3xl">
-            <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+            <h1 className="font-display text-4xl font-extrabold text-white sm:text-4xl">
               Artikel &amp; Panduan Sistem Keamanan CCTV
             </h1>
             <p className="mt-3 text-base leading-relaxed text-slate-300">

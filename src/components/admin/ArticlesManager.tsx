@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   AlertCircle,
   CheckCircle2,
@@ -10,9 +10,12 @@ import {
   Pencil,
   Plus,
   Search,
+  Shuffle,
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { SEO_KEYWORDS } from "@/data/seo-keywords";
+import { SERVICE_AREAS } from "@/data/service-areas";
 import ArticleEditorModal from "@/components/admin/ArticleEditorModal";
 import ArticlePreviewModal, {
   type AdminArticleItem,
@@ -52,10 +55,54 @@ export default function ArticlesManager({
   const [loadingList, setLoadingList] = useState(false);
 
   // Auto-Fill & Generate state
+  const [selectedKeywordId, setSelectedKeywordId] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("");
   const [seedKeyword, setSeedKeyword] = useState("");
   const [targetArea, setTargetArea] = useState("");
   const [autoPublish, setAutoPublish] = useState(false);
   const [generating, setGenerating] = useState(false);
+
+  const groupedKeywords = useMemo(() => {
+    const groups = new Map<string, typeof SEO_KEYWORDS>();
+    for (const item of SEO_KEYWORDS) {
+      const existing = groups.get(item.category);
+      if (existing) existing.push(item);
+      else groups.set(item.category, [item]);
+    }
+    return Array.from(groups.entries());
+  }, []);
+
+  const serviceAreaNames = useMemo(
+    () => [...SERVICE_AREAS.map((area) => area.name), "Jabodetabek"],
+    []
+  );
+
+  function handleSelectKeywordPreset(keywordId: string) {
+    setSelectedKeywordId(keywordId);
+    if (!keywordId) {
+      setSeedKeyword("");
+      setSelectedCategory("");
+      return;
+    }
+    const found = SEO_KEYWORDS.find((item) => item.id === keywordId);
+    if (found) {
+      setSeedKeyword(found.keyword);
+      setSelectedCategory(found.category);
+      setTargetArea(found.targetArea || "");
+    }
+  }
+
+  function handleRandomHighPriorityKeyword() {
+    const highPriority = SEO_KEYWORDS.filter((item) => item.priority === "high");
+    const pool = highPriority.length > 0 ? highPriority : SEO_KEYWORDS;
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    if (picked) {
+      setSelectedKeywordId(picked.id);
+      setSeedKeyword(picked.keyword);
+      setSelectedCategory(picked.category);
+      setTargetArea(picked.targetArea || "");
+    }
+  }
 
   // Notices & row actions
   const [notice, setNotice] = useState<{
@@ -122,6 +169,7 @@ export default function ArticlesManager({
         body: JSON.stringify({
           seedKeyword: seedKeyword.trim() || undefined,
           targetArea: targetArea.trim() || undefined,
+          category: selectedCategory.trim() || undefined,
           autoPublish,
         }),
       });
@@ -151,6 +199,8 @@ export default function ArticlesManager({
           prev.published + (created.status === "PUBLISHED" ? 1 : 0),
         draft: prev.draft + (created.status === "DRAFT" ? 1 : 0),
       }));
+      setSelectedKeywordId("");
+      setSelectedCategory("");
       setSeedKeyword("");
       setPreviewArticle(created);
       setNotice({
@@ -374,6 +424,48 @@ export default function ArticlesManager({
           </div>
         </div>
 
+        <div className="mb-3 grid gap-3 md:grid-cols-12">
+          <div className="md:col-span-9">
+            <label
+              htmlFor="ai-keyword-preset"
+              className="mb-1 block text-[11px] font-semibold text-slate-200"
+            >
+              Pilih Preset Keyword SEO ({SEO_KEYWORDS.length} topik riset VJC)
+            </label>
+            <select
+              id="ai-keyword-preset"
+              value={selectedKeywordId}
+              onChange={(e) => handleSelectKeywordPreset(e.target.value)}
+              className="w-full rounded-lg border border-white/20 bg-[#15184F] px-3 py-2 text-xs text-white outline-none focus:border-[#0EA5E9]"
+            >
+              <option value="">
+                Auto-Pilih AI (Topik Prioritas Tinggi Belum Ditulis)
+              </option>
+              {groupedKeywords.map(([category, items]) => (
+                <optgroup key={category} label={category}>
+                  {items.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      [{item.priority.toUpperCase()}] {item.keyword}
+                      {item.targetArea ? ` — ${item.targetArea}` : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col justify-end md:col-span-3">
+            <button
+              type="button"
+              onClick={handleRandomHighPriorityKeyword}
+              className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-xs font-semibold text-white transition hover:bg-white/20"
+            >
+              <Shuffle className="h-3.5 w-3.5" />
+              <span>Acak Keyword</span>
+            </button>
+          </div>
+        </div>
+
         <div className="grid gap-3 md:grid-cols-12">
           <div className="md:col-span-5">
             <label
@@ -386,7 +478,10 @@ export default function ArticlesManager({
               id="ai-seed-keyword"
               type="text"
               value={seedKeyword}
-              onChange={(e) => setSeedKeyword(e.target.value)}
+              onChange={(e) => {
+                setSeedKeyword(e.target.value);
+                setSelectedKeywordId("");
+              }}
               placeholder="Kosongkan agar AI pilih otomatis..."
               className="w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-slate-300/70 outline-none focus:border-[#0EA5E9] focus:bg-white/15"
             />
@@ -402,11 +497,17 @@ export default function ArticlesManager({
             <input
               id="ai-target-area"
               type="text"
+              list="vjc-service-areas"
               value={targetArea}
               onChange={(e) => setTargetArea(e.target.value)}
               placeholder="Contoh: Tangerang"
               className="w-full rounded-lg border border-white/20 bg-white/10 px-3 py-2 text-xs text-white placeholder:text-slate-300/70 outline-none focus:border-[#0EA5E9] focus:bg-white/15"
             />
+            <datalist id="vjc-service-areas">
+              {serviceAreaNames.map((area) => (
+                <option key={area} value={area} />
+              ))}
+            </datalist>
           </div>
 
           <div className="flex flex-col justify-end md:col-span-4">

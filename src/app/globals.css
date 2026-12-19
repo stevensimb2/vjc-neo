@@ -6,11 +6,144 @@
   --color-vjc-white: #FFFFFF;
   --color-vjc-sky: #0EA5E9;
   --color-vjc-emerald: #10B981;
+  --color-vjc-paper: #F4F6FB;
+  --color-vjc-line: #D9DEEA;
   --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-vjc-display), var(--font-plus-jakarta-sans), ui-sans-serif, sans-serif;
+  --font-serif: var(--font-vjc-serif), Georgia, "Times New Roman", serif;
 }
 
 html,
 body {
   background-color: #FFFFFF;
   color: #0F172A;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Visible keyboard focus across the public site */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #0EA5E9;
+  outline-offset: 2px;
+}
+
+/* Display type: tight, architectural headings */
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
+}
+
+/* Technical-drawing grid used on dark hero surfaces */
+.vjc-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.09) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Fine grid used on light "paper" surfaces */
+.vjc-grid-light {
+  background-color: #F4F6FB;
+  background-image:
+    linear-gradient(to right, rgba(27, 13, 142, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 13, 142, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Camera viewfinder corner brackets */
+.vjc-frame {
+  position: relative;
+}
+.vjc-frame::before,
+.vjc-frame::after {
+  content: "";
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  border-color: #0EA5E9;
+  border-style: solid;
+}
+.vjc-frame::before {
+  top: -1px;
+  left: -1px;
+  border-width: 2px 0 0 2px;
+}
+.vjc-frame::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 2px 2px 0;
+}
+
+/* Hero: camera field-of-view cones fade in once, in sequence */
+@keyframes vjc-fov-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.vjc-fov {
+  opacity: 0;
+  animation: vjc-fov-in 700ms ease-out forwards;
+}
+.vjc-fov-1 { animation-delay: 250ms; }
+.vjc-fov-2 { animation-delay: 550ms; }
+.vjc-fov-3 { animation-delay: 850ms; }
+.vjc-fov-4 { animation-delay: 1150ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vjc-fov {
+    opacity: 1;
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Room for the mobile sticky action bar */
+.vjc-mobile-bar-space {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .vjc-mobile-bar-space {
+    padding-bottom: 0;
+  }
+}
+
+/* Long-form article typography */
+.vjc-prose {
+  font-family: var(--font-serif);
+  font-size: 1.1875rem;
+  line-height: 1.8;
+  color: #1e293b;
+  max-width: 68ch;
+  hanging-punctuation: first;
+}
+.vjc-prose > p:first-of-type {
+  font-size: 1.3125rem;
+  line-height: 1.7;
+  color: #0F172A;
+}
+.vjc-prose h2,
+.vjc-prose h3,
+.vjc-prose h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+  color: #0F172A;
+  line-height: 1.2;
+}
+.vjc-prose p,
+.vjc-prose li {
+  text-wrap: pretty;
 }

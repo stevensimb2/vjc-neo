@@ -1,3 +1,5 @@
+import { SERVICE_AREAS } from "@/data/service-areas";
+
 export interface SecurityPackage {
   id: string;
   slug: string;
@@ -142,44 +144,12 @@ export const ADDITIONAL_SERVICES = [
   },
 ];
 
-export const JABODETABEK_AREAS: CoverageArea[] = [
-  {
-    name: "Jakarta Selatan & Pusat",
-    region: "DKI Jakarta",
-    districts: "Kebayoran, Kemang, Pondok Indah, Cilandak, Tebet, Sudirman, Menteng, Tanah Abang",
-    focus: "Perkantoran, hunian cluster, apartemen, restoran, dan ruko komersial.",
-  },
-  {
-    name: "Jakarta Barat, Utara & Timur",
-    region: "DKI Jakarta",
-    districts: "Puri Indah, Kebon Jeruk, Pluit, PIK, Kelapa Gading, Sunter, Cakung, Cibubur",
-    focus: "Ruko bisnis, gudang logistik, showroom, klinik, dan perumahan keluarga.",
-  },
-  {
-    name: "Tangerang & Tangerang Selatan",
-    region: "Banten",
-    districts: "BSD City, Gading Serpong, Alam Sutera, Bintaro, Karawaci, Cikupa, Bandara",
-    focus: "Perumahan modern, kantor cabang, pergudangan, dan kawasan industri.",
-  },
-  {
-    name: "Bekasi & Cikarang",
-    region: "Jawa Barat",
-    districts: "Bekasi Barat, Harapan Indah, Summarecon Bekasi, Jababeka, MM2100, Lippo Cikarang",
-    focus: "Pabrik, gudang distribusi, ruko niaga, serta perumahan keluarga.",
-  },
-  {
-    name: "Depok",
-    region: "Jawa Barat",
-    districts: "Margonda, Cinere, Sawangan, Cimanggis, Beji, Sukmajaya, Bojongsari",
-    focus: "Rumah tinggal, kos eksklusif, sekolah, klinik, dan tempat usaha.",
-  },
-  {
-    name: "Bogor & Cibinong",
-    region: "Jawa Barat",
-    districts: "Kota Bogor, Sentul City, Cibinong, Gunung Putri, Cileungsi, Parung",
-    focus: "Villa, perumahan, gudang industri Gunung Putri, dan area komersial.",
-  },
-];
+export const JABODETABEK_AREAS: CoverageArea[] = SERVICE_AREAS.map((area) => ({
+  name: area.name,
+  region: area.province,
+  districts: area.kecamatan.join(", "),
+  focus: area.description,
+}));
 
 export const VJC_ADVANTAGES: AdvantageItem[] = [
   {
@@ -294,16 +264,8 @@ export const PROPERTY_TYPES = [
   "Lainnya",
 ] as const;
 
-export const JABODETABEK_CITIES = [
-  "Jakarta Selatan",
-  "Jakarta Barat",
-  "Jakarta Pusat",
-  "Jakarta Timur",
-  "Jakarta Utara",
+export const JABODETABEK_CITIES: readonly string[] = [
+  ...SERVICE_AREAS.map((area) => area.name),
   "Tangerang Selatan",
-  "Tangerang",
-  "Bekasi / Cikarang",
-  "Depok",
-  "Bogor / Cibinong",
   "Luar Jabodetabek",
-] as const;
+];

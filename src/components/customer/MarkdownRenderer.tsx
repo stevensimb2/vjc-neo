@@ -33,7 +33,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
   }
 
   return (
-    <div className="space-y-5 text-base leading-relaxed text-slate-700">
+    <div className="vjc-prose space-y-6">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -41,7 +41,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           h1: ({ children }) => (
             <h2
               id={nextHeadingId(children)}
-              className="mt-10 scroll-mt-24 border-b border-slate-200 pb-2 text-2xl font-extrabold tracking-tight text-[#0F172A]"
+              className="mt-14 scroll-mt-24 border-t-2 border-[#0F172A] pt-4 text-[1.75rem] font-extrabold sm:text-[2rem]"
             >
               {children}
             </h2>
@@ -49,7 +49,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           h2: ({ children }) => (
             <h2
               id={nextHeadingId(children)}
-              className="mt-10 scroll-mt-24 border-b border-slate-200 pb-2 text-2xl font-extrabold tracking-tight text-[#0F172A]"
+              className="mt-14 scroll-mt-24 border-t-2 border-[#0F172A] pt-4 text-[1.75rem] font-extrabold sm:text-[2rem]"
             >
               {children}
             </h2>
@@ -57,28 +57,28 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
           h3: ({ children }) => (
             <h3
               id={nextHeadingId(children)}
-              className="mt-7 scroll-mt-24 text-xl font-bold text-[#0F172A]"
+              className="mt-10 scroll-mt-24 text-[1.375rem] font-bold"
             >
               {children}
             </h3>
           ),
           h4: ({ children }) => (
-            <h4 className="mt-5 text-lg font-bold text-[#0F172A]">{children}</h4>
+            <h4 className="mt-7 text-lg font-bold">{children}</h4>
           ),
           p: ({ children }) => (
-            <p className="leading-8 text-slate-700">{children}</p>
+            <p>{children}</p>
           ),
           ul: ({ children }) => (
-            <ul className="list-disc space-y-2 pl-6 text-slate-700 marker:text-[#1B0D8E]">
+            <ul className="list-disc space-y-2.5 pl-6 marker:text-[#1B0D8E]">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="list-decimal space-y-2 pl-6 text-slate-700 marker:font-semibold marker:text-[#1B0D8E]">
+            <ol className="list-decimal space-y-2.5 pl-6 marker:font-sans marker:font-bold marker:text-[#1B0D8E]">
               {children}
             </ol>
           ),
-          li: ({ children }) => <li className="leading-7">{children}</li>,
+          li: ({ children }) => <li className="pl-1">{children}</li>,
           a: ({ href, children }) => {
             const isExternal =
               typeof href === "string" &&
@@ -95,12 +95,12 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
             );
           },
           blockquote: ({ children }) => (
-            <blockquote className="my-6 rounded-r-xl border-l-4 border-[#1B0D8E] bg-slate-50 px-5 py-4 text-slate-700 italic">
+            <blockquote className="my-8 border-l-4 border-[#1B0D8E] py-1 pl-6 text-[1.3rem] leading-snug text-[#0F172A] italic">
               {children}
             </blockquote>
           ),
           table: ({ children }) => (
-            <div className="my-6 overflow-x-auto rounded-xl border border-slate-200">
+            <div className="my-8 max-w-full overflow-x-auto border border-slate-300 font-sans">
               <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
                 {children}
               </table>
@@ -121,7 +121,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
             const isBlock = Boolean(className?.includes("language-"));
             if (isBlock) {
               return (
-                <code className="block overflow-x-auto rounded-xl bg-[#0F172A] p-4 font-mono text-xs leading-relaxed text-slate-100">
+                <code className="block overflow-x-auto bg-[#0F172A] p-4 font-mono text-xs leading-relaxed text-slate-100">
                   {children}
                 </code>
               );
@@ -133,7 +133,7 @@ export function MarkdownRenderer({ content }: MarkdownRendererProps) {
             );
           },
           pre: ({ children }) => <pre className="my-5">{children}</pre>,
-          hr: () => <hr className="my-8 border-slate-200" />,
+          hr: () => <hr className="my-10 border-slate-300" />,
           strong: ({ children }) => (
             <strong className="font-bold text-[#0F172A]">{children}</strong>
           ),

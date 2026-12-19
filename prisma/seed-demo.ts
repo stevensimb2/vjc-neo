@@ -162,7 +162,7 @@ const outreachLeads: OutreachRow[] = [
 // ---------------------------------------------------------------------------
 // Idempotent insert helper
 // ---------------------------------------------------------------------------
-async function seedIfAbsent<T>(
+async function seedIfAbsent(
   label: string,
   target: number,
   count: () => Promise<number>,

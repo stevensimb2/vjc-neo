@@ -196,7 +196,7 @@ export default async function ArticleDetailPage({
       )}
 
       {/* ARTICLE HEADER */}
-      <section className="border-b border-slate-200 bg-[#0F172A] py-12 text-white sm:py-16">
+      <section className="vjc-grid-dark border-b border-slate-200 bg-[#0F172A] py-12 text-white sm:py-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <nav
             aria-label="Breadcrumb"
@@ -216,19 +216,19 @@ export default async function ArticleDetailPage({
           <div className="max-w-4xl">
             <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
               {article.category && (
-                <span className="rounded-full bg-[#1B0D8E] px-3 py-1 text-white">
+                <span className="bg-[#1B0D8E] px-3 py-1 text-white">
                   {article.category}
                 </span>
               )}
               {article.targetArea && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-sky-200">
+                <span className="inline-flex items-center gap-1 border border-white/20 px-3 py-1 text-sky-200">
                   <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
                   {article.targetArea}
                 </span>
               )}
             </div>
 
-            <h1 className="mt-4 text-2xl leading-tight font-extrabold tracking-tight text-white sm:text-4xl">
+            <h1 className="font-display mt-4 text-3xl leading-[1.08] font-extrabold text-white sm:text-5xl">
               {article.title}
             </h1>
 
@@ -260,10 +260,10 @@ export default async function ArticleDetailPage({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
             {/* MAIN CONTENT */}
-            <article className="lg:col-span-8">
+            <article className="min-w-0 lg:col-span-8">
               {/* Mobile Table of Contents */}
               {toc.length > 0 && (
-                <details className="mb-8 rounded-2xl border border-slate-200 bg-slate-50 p-5 lg:hidden">
+                <details className="mb-8 border border-slate-300 bg-slate-50 p-5 lg:hidden">
                   <summary className="flex cursor-pointer items-center gap-2 text-sm font-extrabold text-[#0F172A]">
                     <ListTree
                       className="h-4 w-4 text-[#1B0D8E]"
@@ -295,8 +295,8 @@ export default async function ArticleDetailPage({
 
               {/* Article FAQ Accordion */}
               {faqs.length > 0 && (
-                <section className="mt-14 border-t border-slate-200 pt-10">
-                  <h2 className="mb-5 text-2xl font-extrabold tracking-tight text-[#0F172A]">
+                <section className="mt-14 max-w-[68ch] border-t-2 border-[#0F172A] pt-8">
+                  <h2 className="font-display mb-5 text-2xl font-extrabold text-[#0F172A]">
                     Pertanyaan Umum Seputar Topik Ini
                   </h2>
                   <FaqAccordion items={faqs} defaultOpenFirst />
@@ -304,9 +304,9 @@ export default async function ArticleDetailPage({
               )}
 
               {/* Inline Conversion Box */}
-              <div className="mt-12 rounded-2xl border border-[#1B0D8E]/20 bg-slate-50 p-6 sm:p-8">
+              <div className="vjc-frame mt-12 max-w-[68ch] border border-[#1B0D8E]/30 bg-slate-50 p-6 sm:p-8">
                 <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B0D8E] text-white">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-[#1B0D8E] text-white">
                     <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
@@ -326,14 +326,14 @@ export default async function ArticleDetailPage({
                     href={articleWaUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#10B981] px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-600"
+                    className="inline-flex items-center justify-center gap-2 rounded-md bg-[#10B981] px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-600"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     <span>Konsultasi WhatsApp ({config.phoneDisplay})</span>
                   </TrackedLink>
                   <Link
                     href="/kontak"
-                    className="inline-flex items-center justify-center rounded-xl bg-[#1B0D8E] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#140a6d]"
+                    className="inline-flex items-center justify-center rounded-md bg-[#1B0D8E] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#140a6d]"
                   >
                     Jadwalkan Survey Gratis
                   </Link>
@@ -355,7 +355,7 @@ export default async function ArticleDetailPage({
             <aside className="space-y-6 lg:col-span-4">
               <div className="sticky top-24 space-y-6">
                 {toc.length > 0 && (
-                  <div className="hidden rounded-2xl border border-slate-200 bg-slate-50 p-6 lg:block">
+                  <div className="hidden border border-slate-300 bg-slate-50 p-6 lg:block">
                     <div className="flex items-center gap-2 text-sm font-extrabold text-[#0F172A]">
                       <ListTree
                         className="h-4 w-4 text-[#1B0D8E]"
@@ -383,8 +383,8 @@ export default async function ArticleDetailPage({
                   </div>
                 )}
 
-                <div className="rounded-2xl bg-[#0F172A] p-6 text-white">
-                  <p className="text-xs font-bold tracking-wider text-[#0EA5E9] uppercase">
+                <div className="bg-[#0F172A] p-6 text-white">
+                  <p className="text-sm font-bold text-[#0EA5E9]">
                     Konsultasi Gratis
                   </p>
                   <h2 className="mt-1.5 text-lg font-extrabold">
@@ -401,7 +401,7 @@ export default async function ArticleDetailPage({
                       href={articleWaUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#10B981] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-[#10B981] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-600"
                     >
                       <MessageCircle className="h-4 w-4" aria-hidden="true" />
                       <span>Chat WhatsApp</span>
@@ -409,7 +409,7 @@ export default async function ArticleDetailPage({
                     <TrackedLink
                       eventType="phone_click"
                       href={config.phoneHref}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-white/15 bg-white/5 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-white/10"
                     >
                       <Phone className="h-4 w-4 text-[#0EA5E9]" aria-hidden="true" />
                       <span>{config.phoneDisplay}</span>
