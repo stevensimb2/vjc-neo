@@ -915,20 +915,21 @@ export function LeadsFinderClient({
                         ) : (
                           <span className="text-[11px] text-slate-400">—</span>
                         )}
-                        {lead.website && (
-                          <a
-                            href={lead.website}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="flex items-center gap-1 text-[11px] font-medium text-[#0EA5E9] hover:underline"
-                          >
-                            <Globe className="h-3 w-3 shrink-0" />
-                            <span className="max-w-[160px] truncate">
-                              {lead.website.replace(/^https?:\/\//i, "")}
-                            </span>
-                            <ExternalLink className="h-2.5 w-2.5 shrink-0" />
-                          </a>
-                        )}
+                        {lead.website &&
+                          /^https?:\/\//i.test(lead.website.trim()) && (
+                            <a
+                              href={lead.website.trim()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-1 text-[11px] font-medium text-[#0EA5E9] hover:underline"
+                            >
+                              <Globe className="h-3 w-3 shrink-0" />
+                              <span className="max-w-[160px] truncate">
+                                {lead.website.trim().replace(/^https?:\/\//i, "")}
+                              </span>
+                              <ExternalLink className="h-2.5 w-2.5 shrink-0" />
+                            </a>
+                          )}
                       </td>
 
                       <td className="px-4 py-3 align-top">

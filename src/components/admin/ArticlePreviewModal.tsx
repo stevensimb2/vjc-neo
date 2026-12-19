@@ -97,16 +97,28 @@ const markdownComponents: Components = {
       {children}
     </td>
   ),
-  a: ({ href, children }) => (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="font-semibold text-[#1B0D8E] underline hover:text-[#0EA5E9]"
-    >
-      {children}
-    </a>
-  ),
+  a: ({ href, children }) => {
+    const trimmed = typeof href === "string" ? href.trim() : "";
+    const safeHref =
+      trimmed &&
+      (/^(https?:|mailto:|tel:|#)/i.test(trimmed) || /^\/(?!\/)/.test(trimmed))
+        ? trimmed
+        : undefined;
+    if (!safeHref) {
+      return <span className="font-semibold text-[#1B0D8E]">{children}</span>;
+    }
+    const isExternal = /^https?:\/\//i.test(safeHref);
+    return (
+      <a
+        href={safeHref}
+        target={isExternal ? "_blank" : undefined}
+        rel={isExternal ? "noopener noreferrer" : undefined}
+        className="font-semibold text-[#1B0D8E] underline hover:text-[#0EA5E9]"
+      >
+        {children}
+      </a>
+    );
+  },
   strong: ({ children }) => (
     <strong className="font-semibold text-[#0F172A]">{children}</strong>
   ),
@@ -210,6 +222,7 @@ export default function ArticlePreviewModal({
           {/* Markdown Content */}
           <div className="max-w-none">
             <ReactMarkdown
+              skipHtml
               remarkPlugins={[remarkGfm]}
               components={markdownComponents}
             >

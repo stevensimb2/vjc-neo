@@ -1,5 +1,5 @@
 import { EmailClient, type EmailMessage } from "@azure/communication-email";
-import { getSetting } from "@/lib/settings";
+import { getSetting, redactSecrets } from "@/lib/settings";
 import {
   DEFAULT_OUTREACH_TEMPLATE,
   isValidEmailAddress,
@@ -44,6 +44,14 @@ function escapeHtml(input: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
+}
+
+function sanitizeEmailHeader(input: string, maxLength: number): string {
+  return input
+    .replace(/[\r\n\u0000-\u001F\u007F]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, maxLength);
 }
 
 function normalizeWhatsappDigits(rawPhone: string): string {
@@ -183,7 +191,10 @@ export async function sendAzureEmail(
       getSetting("BUSINESS_WHATSAPP"),
     ]);
 
-  if (!connectionString.trim() || !senderEmail.trim()) {
+  const cleanConnectionString = connectionString.trim();
+  const cleanSenderEmail = senderEmail.trim();
+
+  if (!cleanConnectionString || !cleanSenderEmail) {
     return {
       ok: false,
       error:
@@ -191,8 +202,26 @@ export async function sendAzureEmail(
     };
   }
 
+  if (!isValidEmailAddress(cleanSenderEmail)) {
+    return {
+      ok: false,
+      error: "Format AZURE_SENDER_EMAIL tidak valid.",
+    };
+  }
+
+  const safeSubject = sanitizeEmailHeader(input.subject, 250);
+  if (!safeSubject) {
+    return {
+      ok: false,
+      error: "Subjek email tidak valid.",
+    };
+  }
+  const safeRecipientName = input.recipientName
+    ? sanitizeEmailHeader(input.recipientName, 150)
+    : "";
+
   try {
-    const client = new EmailClient(connectionString.trim());
+    const client = new EmailClient(cleanConnectionString);
     const htmlContent =
       input.html ??
       buildProposalEmailHtml(input.plainText, {
@@ -202,22 +231,24 @@ export async function sendAzureEmail(
       });
 
     const message: EmailMessage = {
-      senderAddress: senderEmail.trim(),
+      senderAddress: cleanSenderEmail,
       content: {
-        subject: input.subject.trim(),
+        subject: safeSubject,
         plainText: input.plainText,
         html: htmlContent,
       },
       recipients: {
         to: [
-          input.recipientName?.trim()
-            ? { address: recipient, displayName: input.recipientName.trim() }
+          safeRecipientName
+            ? { address: recipient, displayName: safeRecipientName }
             : { address: recipient },
         ],
       },
     };
 
-    const poller = await client.beginSend(message);
+    const poller = await client.beginSend(message, {
+      abortSignal: AbortSignal.timeout(30_000),
+    });
     const result = await poller.pollUntilDone();
 
     if (result.status === "Succeeded") {
@@ -232,17 +263,21 @@ export async function sendAzureEmail(
       ok: false,
       messageId: result.id,
       status: result.status,
-      error:
+      error: redactSecrets(
         result.error?.message ||
-        `Azure Communication Services mengembalikan status: ${result.status}`,
+          `Azure Communication Services mengembalikan status: ${result.status}`,
+        [cleanConnectionString]
+      ),
     };
   } catch (err) {
     return {
       ok: false,
-      error:
+      error: redactSecrets(
         err instanceof Error
           ? err.message
           : "Terjadi kesalahan saat mengirim email via Azure.",
+        [cleanConnectionString]
+      ),
     };
   }
 }

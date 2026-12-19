@@ -6,8 +6,8 @@ import { countWords, slugify } from "@/lib/ai-writer";
 import { prisma } from "@/lib/prisma";
 
 const faqItemSchema = z.object({
-  question: z.string().trim().min(1),
-  answer: z.string().trim().min(1),
+  question: z.string().trim().min(1).max(500),
+  answer: z.string().trim().min(1).max(2000),
 });
 
 const patchArticleSchema = z.object({
@@ -18,8 +18,8 @@ const patchArticleSchema = z.object({
   keywords: z.string().trim().max(500).nullable().optional(),
   category: z.string().trim().max(100).nullable().optional(),
   targetArea: z.string().trim().max(120).nullable().optional(),
-  contentMarkdown: z.string().trim().min(20).optional(),
-  faqJson: z.string().nullable().optional(),
+  contentMarkdown: z.string().trim().min(20).max(200_000).optional(),
+  faqJson: z.string().max(50_000).nullable().optional(),
   status: z.enum(["DRAFT", "PUBLISHED"]).optional(),
 });
 

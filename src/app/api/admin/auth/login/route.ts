@@ -1,14 +1,46 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { createAdminSessionCookie, verifyPassword } from "@/lib/auth";
+import {
+  createAdminSessionCookie,
+  MAX_PASSWORD_LENGTH,
+  runDummyPasswordCheck,
+  verifyPassword,
+} from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const loginSchema = z.object({
-  email: z.string().trim().email("Format email tidak valid."),
-  password: z.string().min(1, "Kata sandi wajib diisi."),
+  email: z
+    .string()
+    .trim()
+    .max(254, "Email terlalu panjang.")
+    .email("Format email tidak valid."),
+  password: z
+    .string()
+    .min(1, "Kata sandi wajib diisi.")
+    .max(MAX_PASSWORD_LENGTH, "Kata sandi terlalu panjang."),
 });
 
 export async function POST(request: NextRequest) {
+  const rateLimit = checkRateLimit(request, {
+    namespace: "admin-login",
+    limit: 10,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak percobaan masuk. Coba lagi nanti." },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+          "X-RateLimit-Limit": String(rateLimit.limit),
+          "X-RateLimit-Remaining": "0",
+        },
+      }
+    );
+  }
+
   try {
     const body: unknown = await request.json().catch(() => null);
     const parsed = loginSchema.safeParse(body);
@@ -24,6 +56,7 @@ export async function POST(request: NextRequest) {
     const user = await prisma.adminUser.findUnique({ where: { email } });
 
     if (!user) {
+      await runDummyPasswordCheck(parsed.data.password);
       return NextResponse.json(
         { error: "Email atau kata sandi salah." },
         { status: 401 }

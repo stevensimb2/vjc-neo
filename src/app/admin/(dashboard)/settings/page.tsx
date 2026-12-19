@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
-import { getAllSettings } from "@/lib/settings";
+import { redirect } from "next/navigation";
+import { getAdminSession } from "@/lib/auth";
+import { getAllSettings, maskSecretValue } from "@/lib/settings";
 import SettingsForm, {
   type SecretFieldKey,
   type SecretMeta,
@@ -12,24 +14,12 @@ export const metadata: Metadata = {
   title: "Pengaturan Sistem",
 };
 
-function maskSecret(value: string): SecretMeta {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return { hasValue: false, maskedPreview: "" };
-  }
-  if (trimmed.length >= 8) {
-    return {
-      hasValue: true,
-      maskedPreview: `••••••••${trimmed.slice(-4)}`,
-    };
-  }
-  return {
-    hasValue: true,
-    maskedPreview: "••••••••",
-  };
-}
-
 export default async function AdminSettingsPage() {
+  const session = await getAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+
   const all = await getAllSettings();
 
   const initialValues: SettingsValues = {
@@ -44,10 +34,12 @@ export default async function AdminSettingsPage() {
   };
 
   const initialSecrets: Record<SecretFieldKey, SecretMeta> = {
-    FREELLM_API_KEY: maskSecret(all.FREELLM_API_KEY || ""),
-    TELEGRAM_BOT_TOKEN: maskSecret(all.TELEGRAM_BOT_TOKEN || ""),
-    AZURE_CS_CONNECTION_STRING: maskSecret(all.AZURE_CS_CONNECTION_STRING || ""),
-    GOOGLE_PLACES_API_KEY: maskSecret(all.GOOGLE_PLACES_API_KEY || ""),
+    FREELLM_API_KEY: maskSecretValue(all.FREELLM_API_KEY || ""),
+    TELEGRAM_BOT_TOKEN: maskSecretValue(all.TELEGRAM_BOT_TOKEN || ""),
+    AZURE_CS_CONNECTION_STRING: maskSecretValue(
+      all.AZURE_CS_CONNECTION_STRING || ""
+    ),
+    GOOGLE_PLACES_API_KEY: maskSecretValue(all.GOOGLE_PLACES_API_KEY || ""),
   };
 
   return (

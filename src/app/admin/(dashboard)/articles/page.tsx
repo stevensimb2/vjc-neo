@@ -1,6 +1,8 @@
 import { ArticleStatus } from "@prisma/client";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { countWords } from "@/lib/ai-writer";
+import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import ArticlesManager from "@/components/admin/ArticlesManager";
 import type { AdminArticleItem } from "@/components/admin/ArticlePreviewModal";
@@ -12,6 +14,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminArticlesPage() {
+  const session = await getAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+
   let articles: AdminArticleItem[] = [];
   const counts = { total: 0, published: 0, draft: 0 };
   let dbWarning: string | null = null;

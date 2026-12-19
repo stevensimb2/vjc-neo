@@ -1,7 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminSession } from "@/lib/auth";
-import { getAllSettings, setSetting, type SettingKey } from "@/lib/settings";
+import {
+  getAllSettings,
+  maskSecretValue,
+  setSetting,
+  type SettingKey,
+} from "@/lib/settings";
+import { validateExternalBaseUrl } from "@/lib/url-safety";
+import { isValidEmailAddress } from "@/components/leads-finder/constants";
 
 const NON_SECRET_KEYS = [
   "FREELLM_BASE_URL",
@@ -48,23 +55,6 @@ const updateSettingsSchema = z.object({
   clearSecrets: z.array(z.enum(SECRET_KEYS)).optional(),
 });
 
-function maskSecret(value: string): { hasValue: boolean; maskedPreview: string } {
-  const trimmed = value.trim();
-  if (!trimmed) {
-    return { hasValue: false, maskedPreview: "" };
-  }
-  if (trimmed.length >= 8) {
-    return {
-      hasValue: true,
-      maskedPreview: `••••••••${trimmed.slice(-4)}`,
-    };
-  }
-  return {
-    hasValue: true,
-    maskedPreview: "••••••••",
-  };
-}
-
 async function buildMaskedPayload() {
   const all = await getAllSettings();
 
@@ -81,7 +71,7 @@ async function buildMaskedPayload() {
     { hasValue: boolean; maskedPreview: string }
   >;
   for (const key of SECRET_KEYS) {
-    secrets[key] = maskSecret(all[key] ?? "");
+    secrets[key] = maskSecretValue(all[key] ?? "");
   }
 
   return { values, secrets };
@@ -123,6 +113,31 @@ export async function PUT(request: NextRequest) {
 
     const { values, secrets, clearSecrets } = parsed.data;
 
+    if (values?.FREELLM_BASE_URL && values.FREELLM_BASE_URL.trim().length > 0) {
+      try {
+        validateExternalBaseUrl(values.FREELLM_BASE_URL);
+      } catch (err) {
+        return NextResponse.json(
+          {
+            error:
+              err instanceof Error
+                ? `FREELLM_BASE_URL tidak valid: ${err.message}`
+                : "FREELLM_BASE_URL tidak valid.",
+          },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (values?.AZURE_SENDER_EMAIL && values.AZURE_SENDER_EMAIL.trim().length > 0) {
+      if (!isValidEmailAddress(values.AZURE_SENDER_EMAIL.trim())) {
+        return NextResponse.json(
+          { error: "Format AZURE_SENDER_EMAIL tidak valid." },
+          { status: 400 }
+        );
+      }
+    }
+
     if (values) {
       for (const key of NON_SECRET_KEYS) {
         const incoming = values[key];
@@ -157,7 +172,10 @@ export async function PUT(request: NextRequest) {
       ...refreshed,
     });
   } catch (error) {
-    console.error("[admin/settings PUT] Error:", error);
+    console.error(
+      "[admin/settings PUT] Error:",
+      error instanceof Error ? error.message : "Unknown error"
+    );
     return NextResponse.json(
       { error: "Gagal menyimpan pengaturan ke database." },
       { status: 500 }

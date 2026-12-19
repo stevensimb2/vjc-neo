@@ -3,6 +3,7 @@ import { ArticleStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { generateAndSaveArticle } from "@/lib/ai-writer";
+import { redactSecrets } from "@/lib/settings";
 
 const cronBodySchema = z
   .object({
@@ -25,12 +26,9 @@ function extractCronToken(request: NextRequest): string | null {
 }
 
 function isSecretMatch(provided: string, expected: string): boolean {
-  const providedBuf = Buffer.from(provided, "utf8");
-  const expectedBuf = Buffer.from(expected, "utf8");
-  if (providedBuf.length !== expectedBuf.length) {
-    return false;
-  }
-  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+  const providedDigest = crypto.createHash("sha256").update(provided, "utf8").digest();
+  const expectedDigest = crypto.createHash("sha256").update(expected, "utf8").digest();
+  return crypto.timingSafeEqual(providedDigest, expectedDigest);
 }
 
 export async function POST(request: NextRequest) {
@@ -77,13 +75,14 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("[admin/articles/auto-cron POST] Error:", error);
+    const safeMsg =
+      error instanceof Error
+        ? redactSecrets(error.message)
+        : "Gagal menjalankan auto-generate artikel harian.";
+    console.error("[admin/articles/auto-cron POST] Error:", safeMsg);
     return NextResponse.json(
       {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Gagal menjalankan auto-generate artikel harian.",
+        error: "Gagal menjalankan auto-generate artikel harian.",
       },
       { status: 500 }
     );

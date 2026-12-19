@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
+import { redactSecrets } from "@/lib/settings";
 import { notifyTelegramLead } from "@/lib/telegram";
 
 const optionalTrimmedString = (max: number) =>
@@ -23,7 +25,11 @@ const leadSchema = z.object({
     .trim()
     .min(8, "Nomor WhatsApp / telepon minimal 8 digit.")
     .max(30, "Nomor telepon terlalu panjang.")
-    .regex(/^[0-9+\-\s()]+$/, "Format nomor telepon tidak valid."),
+    .regex(/^[0-9+\-\s()]+$/, "Format nomor telepon tidak valid.")
+    .refine(
+      (val) => val.replace(/\D/g, "").length >= 8,
+      "Nomor WhatsApp / telepon minimal 8 digit angka."
+    ),
   email: z
     .string()
     .trim()
@@ -43,15 +49,15 @@ const leadSchema = z.object({
   utmSource: optionalTrimmedString(120),
   utmMedium: optionalTrimmedString(120),
   utmCampaign: optionalTrimmedString(120),
-  website: z.string().optional(), // Honeypot field
+  website: z.string().max(500).optional(), // Honeypot field
 });
 
 function buildSourceLabel(
   source: string | null,
   referrer: string | null
 ): string | null {
-  const cleanSource = source?.trim() || null;
-  const cleanRef = referrer?.trim() || null;
+  const cleanSource = source?.trim().slice(0, 120) || null;
+  const cleanRef = referrer?.trim().slice(0, 300) || null;
 
   if (cleanSource && cleanRef) {
     try {
@@ -61,10 +67,33 @@ function buildSourceLabel(
       return `${cleanSource} (ref: ${cleanRef})`.slice(0, 200);
     }
   }
-  return cleanSource || cleanRef || "website";
+  return (cleanSource || cleanRef || "website").slice(0, 200);
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimit = checkRateLimit(request, {
+    namespace: "public-leads",
+    limit: 10,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          "Terlalu banyak permintaan dalam waktu singkat. Silakan coba lagi beberapa menit lagi atau hubungi WhatsApp kami.",
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+          "X-RateLimit-Limit": String(rateLimit.limit),
+          "X-RateLimit-Remaining": "0",
+        },
+      }
+    );
+  }
+
   try {
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {
@@ -92,7 +121,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true, id: "accepted" }, { status: 201 });
     }
 
-    const headerReferer = request.headers.get("referer");
+    const headerReferer = request.headers.get("referer")?.slice(0, 300) || null;
     const effectiveReferrer = data.referrer || headerReferer || null;
     const effectiveSource = buildSourceLabel(data.source, effectiveReferrer);
 
@@ -140,7 +169,12 @@ export async function POST(request: NextRequest) {
         utmCampaign: created.utmCampaign,
       });
     } catch (telegramErr) {
-      console.error("[api/public/leads] Telegram notification failed:", telegramErr);
+      console.error(
+        "[api/public/leads] Telegram notification failed:",
+        telegramErr instanceof Error
+          ? redactSecrets(telegramErr.message)
+          : "Unknown error"
+      );
     }
 
     return NextResponse.json(

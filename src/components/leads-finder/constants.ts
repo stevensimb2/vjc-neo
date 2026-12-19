@@ -175,14 +175,15 @@ export function renderTemplateText(
   variables: EmailTemplateVariables
 ): string {
   return template
-    .replace(/\{\{\s*businessName\s*\}\}/g, variables.businessName)
-    .replace(/\{\{\s*city\s*\}\}/g, variables.city)
-    .replace(/\{\{\s*senderPhone\s*\}\}/g, variables.senderPhone);
+    .replace(/\{\{\s*businessName\s*\}\}/g, () => variables.businessName)
+    .replace(/\{\{\s*city\s*\}\}/g, () => variables.city)
+    .replace(/\{\{\s*senderPhone\s*\}\}/g, () => variables.senderPhone);
 }
 
 export function isValidEmailAddress(value: string): boolean {
   const trimmed = value.trim();
   if (!trimmed || trimmed.length > 254) return false;
+  if (/[\r\n\u0000-\u001F\u007F]/.test(trimmed)) return false;
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(trimmed);
 }
 

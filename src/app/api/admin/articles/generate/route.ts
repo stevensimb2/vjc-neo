@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { generateAndSaveArticle } from "@/lib/ai-writer";
 import { getAdminSession } from "@/lib/auth";
+import { redactSecrets } from "@/lib/settings";
 
 const generateRequestSchema = z
   .object({
@@ -52,15 +53,18 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("[admin/articles/generate POST] Error:", error);
     const message =
       error instanceof Error
-        ? error.message
+        ? redactSecrets(error.message)
         : "Gagal membuat artikel dengan AI.";
-    const isConfigError = /belum dikonfigurasi/i.test(message);
+    console.error("[admin/articles/generate POST] Error:", message);
+    const isClientError =
+      /belum dikonfigurasi|tidak valid|tidak diizinkan|diblokir|DNS/i.test(
+        message
+      );
     return NextResponse.json(
       { error: message },
-      { status: isConfigError ? 400 : 500 }
+      { status: isClientError ? 400 : 500 }
     );
   }
 }

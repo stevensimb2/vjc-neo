@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import LeadsManager from "@/components/admin/LeadsManager";
 import {
@@ -16,6 +18,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminLeadsPage() {
+  const session = await getAdminSession();
+  if (!session) {
+    redirect("/admin/login");
+  }
+
   let leads: SerializedLead[] = [];
   const counts: LeadStatusCounts = createEmptyLeadCounts();
   let dbWarning: string | null = null;

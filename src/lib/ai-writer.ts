@@ -3,7 +3,8 @@ import { z } from "zod";
 import { SEO_KEYWORDS } from "@/data/seo-keywords";
 import { SERVICE_AREAS } from "@/data/service-areas";
 import { prisma } from "@/lib/prisma";
-import { getSetting } from "@/lib/settings";
+import { getSetting, redactSecrets } from "@/lib/settings";
+import { assertSafeExternalUrlWithDns } from "@/lib/url-safety";
 
 export interface FaqItem {
   question: string;
@@ -284,6 +285,12 @@ export async function generateSeoArticle(
 
   const chosenTopic = await selectTopic(options);
   const endpoint = buildChatCompletionsEndpoint(baseUrl);
+  const validatedEndpoint = await assertSafeExternalUrlWithDns(endpoint);
+  const safeEndpoint = validatedEndpoint.toString();
+  const cleanApiKey = apiKey.trim();
+  if (/[\r\n]/.test(cleanApiKey)) {
+    throw new Error("FREELLM_API_KEY mengandung karakter tidak valid.");
+  }
 
   const systemPrompt = [
     `Anda adalah penulis konten SEO senior dan spesialis sistem keamanan CCTV berbahasa Indonesia untuk ${brandName} (VJC).`,
@@ -327,26 +334,55 @@ export async function generateSeoArticle(
       ? { ...baseBody, response_format: { type: "json_object" } }
       : baseBody;
 
-    return fetch(endpoint, {
+    const res = await fetch(safeEndpoint, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey.trim()}`,
+        Authorization: `Bearer ${cleanApiKey}`,
       },
       body: JSON.stringify(body),
+      redirect: "manual",
       signal: AbortSignal.timeout(120_000),
     });
+
+    if (res.status >= 300 && res.status < 400) {
+      throw new Error(
+        "Endpoint AI mengembalikan redirect yang diblokir demi keamanan."
+      );
+    }
+
+    return res;
   };
 
-  let response = await sendRequest(true);
+  let response: Response;
+  try {
+    response = await sendRequest(true);
+  } catch (err) {
+    const msg =
+      err instanceof Error
+        ? redactSecrets(err.message, [cleanApiKey])
+        : "Gagal menghubungi API AI.";
+    throw new Error(msg);
+  }
 
   if (!response.ok && (response.status === 400 || response.status === 422)) {
     const errText = await response.text().catch(() => "");
     if (/response_format|json_object/i.test(errText)) {
-      response = await sendRequest(false);
+      try {
+        response = await sendRequest(false);
+      } catch (err) {
+        const msg =
+          err instanceof Error
+            ? redactSecrets(err.message, [cleanApiKey])
+            : "Gagal menghubungi API AI.";
+        throw new Error(msg);
+      }
     } else {
       throw new Error(
-        `API AI mengembalikan error (${response.status}): ${errText.slice(0, 300)}`
+        `API AI mengembalikan error (${response.status}): ${redactSecrets(
+          errText.slice(0, 300),
+          [cleanApiKey]
+        )}`
       );
     }
   }
@@ -354,7 +390,10 @@ export async function generateSeoArticle(
   if (!response.ok) {
     const errText = await response.text().catch(() => "");
     throw new Error(
-      `API AI mengembalikan error (${response.status}): ${errText.slice(0, 300)}`
+      `API AI mengembalikan error (${response.status}): ${redactSecrets(
+        errText.slice(0, 300),
+        [cleanApiKey]
+      )}`
     );
   }
 

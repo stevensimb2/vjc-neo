@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { getSetting } from "@/lib/settings";
+import { getSetting, redactSecrets } from "@/lib/settings";
+import { sanitizeHttpUrl } from "@/lib/url-safety";
 import {
   AREA_BOUNDING_BOXES,
   BUSINESS_CATEGORIES,
@@ -88,12 +89,14 @@ function extractWebsite(tags: Record<string, string>): string | null {
   ).trim();
   if (!raw) return null;
   const first = raw.split(/[;,]/)[0]?.trim() || "";
-  if (!first) return null;
-  if (/^https?:\/\//i.test(first)) return first;
-  if (/^[a-z0-9.-]+\.[a-z]{2,}/i.test(first)) {
-    return `https://${first}`;
-  }
-  return null;
+  const safe = sanitizeHttpUrl(first);
+  return safe ? safe.slice(0, 500) : null;
+}
+
+function truncateField(value: string | null | undefined, max: number): string | null {
+  const trimmed = value?.trim();
+  if (!trimmed) return null;
+  return trimmed.slice(0, max);
 }
 
 function extractPhone(tags: Record<string, string>): string | null {
@@ -139,10 +142,24 @@ function buildOverpassQuery(
   category: BusinessCategory,
   limit: number
 ): string {
+  if (
+    !Object.prototype.hasOwnProperty.call(AREA_BOUNDING_BOXES, area) ||
+    !Object.prototype.hasOwnProperty.call(CATEGORY_QUERY_CONFIG, category)
+  ) {
+    throw new Error("Parameter area atau kategori pencarian tidak valid.");
+  }
   const bbox = AREA_BOUNDING_BOXES[area];
+  if (
+    !Number.isFinite(bbox.south) ||
+    !Number.isFinite(bbox.west) ||
+    !Number.isFinite(bbox.north) ||
+    !Number.isFinite(bbox.east)
+  ) {
+    throw new Error("Koordinat bounding box tidak valid.");
+  }
   const bboxStr = `${bbox.south},${bbox.west},${bbox.north},${bbox.east}`;
   const filters = CATEGORY_QUERY_CONFIG[category].osmFilters;
-  const outLimit = Math.min(Math.max(limit * 2, 40), 120);
+  const outLimit = Math.min(Math.max(Math.trunc(limit) * 2, 40), 120);
 
   const clauses = filters.flatMap((filter) => [
     `  node${filter}["name"](${bboxStr});`,
@@ -161,8 +178,6 @@ async function discoverFromOverpass(
   let lastError = "Gagal menghubungi Overpass API.";
 
   for (const endpoint of OVERPASS_ENDPOINTS) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 28000);
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -172,11 +187,11 @@ async function discoverFromOverpass(
             "VensJayaComputindo-LeadFinder/1.0 (+https://vensjayacomputindo.com)",
         },
         body: new URLSearchParams({ data: query }).toString(),
-        signal: controller.signal,
+        signal: AbortSignal.timeout(28_000),
       });
 
       if (!response.ok) {
-        lastError = `Overpass API (${endpoint}) mengembalikan status ${response.status}.`;
+        lastError = `Overpass API mengembalikan status ${response.status}.`;
         continue;
       }
 
@@ -186,16 +201,16 @@ async function discoverFromOverpass(
 
       for (const el of elements) {
         const tags = el.tags;
-        const name = tags?.["name"]?.trim();
+        const name = truncateField(tags?.["name"], 200);
         if (!tags || !name) continue;
 
         discovered.push({
           businessName: name,
           category,
           city: area,
-          address: extractAddress(tags, area),
-          phone: extractPhone(tags),
-          email: extractEmail(tags),
+          address: truncateField(extractAddress(tags, area), 500),
+          phone: truncateField(extractPhone(tags), 60),
+          email: truncateField(extractEmail(tags), 254),
           website: extractWebsite(tags),
           source: "osm-overpass",
         });
@@ -207,8 +222,6 @@ async function discoverFromOverpass(
         err instanceof Error
           ? `Overpass API error: ${err.message}`
           : "Timeout saat mengakses Overpass API.";
-    } finally {
-      clearTimeout(timeout);
     }
   }
 
@@ -221,9 +234,11 @@ async function discoverFromGooglePlaces(
   category: BusinessCategory,
   limit: number
 ): Promise<DiscoveredBusiness[]> {
+  if (/[\r\n]/.test(apiKey)) {
+    throw new Error("Format GOOGLE_PLACES_API_KEY tidak valid.");
+  }
+
   const queryText = `${CATEGORY_QUERY_CONFIG[category].googleQuery} ${area}`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 20000);
 
   try {
     const newApiRes = await fetch(
@@ -242,7 +257,8 @@ async function discoverFromGooglePlaces(
           regionCode: "ID",
           maxResultCount: Math.min(limit, 20),
         }),
-        signal: controller.signal,
+        redirect: "error",
+        signal: AbortSignal.timeout(20_000),
       }
     );
 
@@ -250,19 +266,20 @@ async function discoverFromGooglePlaces(
       const payload = (await newApiRes.json()) as GooglePlacesNewResponse;
       return (payload.places ?? [])
         .map((place): DiscoveredBusiness | null => {
-          const name = place.displayName?.text?.trim();
+          const name = truncateField(place.displayName?.text, 200);
           if (!name) return null;
+          const safeWebsite = sanitizeHttpUrl(place.websiteUri);
           return {
             businessName: name,
             category,
             city: area,
-            address: place.formattedAddress?.trim() || null,
-            phone:
-              place.internationalPhoneNumber?.trim() ||
-              place.nationalPhoneNumber?.trim() ||
-              null,
+            address: truncateField(place.formattedAddress, 500),
+            phone: truncateField(
+              place.internationalPhoneNumber || place.nationalPhoneNumber,
+              60
+            ),
             email: null,
-            website: place.websiteUri?.trim() || null,
+            website: safeWebsite ? safeWebsite.slice(0, 500) : null,
             source: "google-places",
           };
         })
@@ -279,7 +296,8 @@ async function discoverFromGooglePlaces(
     legacyUrl.searchParams.set("key", apiKey);
 
     const legacyRes = await fetch(legacyUrl.toString(), {
-      signal: controller.signal,
+      redirect: "error",
+      signal: AbortSignal.timeout(20_000),
     });
     if (!legacyRes.ok) {
       throw new Error(
@@ -294,21 +312,24 @@ async function discoverFromGooglePlaces(
       legacyData.status !== "ZERO_RESULTS"
     ) {
       throw new Error(
-        legacyData.error_message ||
-          `Google Places API status: ${legacyData.status}`
+        redactSecrets(
+          legacyData.error_message ||
+            `Google Places API status: ${legacyData.status}`,
+          [apiKey]
+        )
       );
     }
 
     return (legacyData.results ?? [])
       .slice(0, limit)
       .map((item): DiscoveredBusiness | null => {
-        const name = item.name?.trim();
+        const name = truncateField(item.name, 200);
         if (!name) return null;
         return {
           businessName: name,
           category,
           city: area,
-          address: item.formatted_address?.trim() || null,
+          address: truncateField(item.formatted_address, 500),
           phone: null,
           email: null,
           website: null,
@@ -316,8 +337,12 @@ async function discoverFromGooglePlaces(
         };
       })
       .filter((item): item is DiscoveredBusiness => item !== null);
-  } finally {
-    clearTimeout(timeout);
+  } catch (err) {
+    const safeMsg =
+      err instanceof Error
+        ? redactSecrets(err.message, [apiKey])
+        : "Gagal menghubungi Google Places API.";
+    throw new Error(safeMsg);
   }
 }
 
@@ -455,13 +480,14 @@ export async function POST(request: Request) {
       })),
     });
   } catch (err) {
-    console.error("[leads-finder/search] POST error:", err);
+    const safeMsg =
+      err instanceof Error
+        ? redactSecrets(err.message)
+        : "Terjadi kesalahan saat mencari bisnis Jabodetabek.";
+    console.error("[leads-finder/search] POST error:", safeMsg);
     return NextResponse.json(
       {
-        error:
-          err instanceof Error
-            ? err.message
-            : "Terjadi kesalahan saat mencari bisnis Jabodetabek.",
+        error: safeMsg,
       },
       { status: 502 }
     );

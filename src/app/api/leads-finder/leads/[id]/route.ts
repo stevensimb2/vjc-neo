@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { sanitizeHttpUrl } from "@/lib/url-safety";
 import { isValidEmailAddress } from "@/components/leads-finder/constants";
 
 const updateLeadSchema = z.object({
@@ -84,7 +85,19 @@ export async function PATCH(
     }
 
     if (parsed.data.website !== undefined) {
-      updateData.website = parsed.data.website?.trim() || null;
+      const rawWebsite = parsed.data.website?.trim() || null;
+      if (rawWebsite) {
+        const safeWebsite = sanitizeHttpUrl(rawWebsite);
+        if (!safeWebsite) {
+          return NextResponse.json(
+            { error: "Format URL website tidak valid. Gunakan http:// atau https://." },
+            { status: 400 }
+          );
+        }
+        updateData.website = safeWebsite.slice(0, 500);
+      } else {
+        updateData.website = null;
+      }
     }
 
     const updated = await prisma.outreachLead.update({

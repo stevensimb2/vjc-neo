@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 const ALLOWED_EVENTS = [
   "page_view",
@@ -25,7 +26,11 @@ const trackSchema = z.object({
     .trim()
     .min(1)
     .max(500)
-    .transform((val) => (val.startsWith("/") ? val : `/${val}`)),
+    .transform((val) => {
+      const cleaned = val.replace(/[\r\n\u0000-\u001F\u007F]/g, "");
+      const prefixed = cleaned.startsWith("/") ? cleaned : `/${cleaned}`;
+      return prefixed.slice(0, 500);
+    }),
   referrer: optionalString(500),
   utmSource: optionalString(150),
   utmMedium: optionalString(150),
@@ -33,6 +38,25 @@ const trackSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
+  const rateLimit = checkRateLimit(request, {
+    namespace: "public-track",
+    limit: 120,
+    windowMs: 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { ok: false, error: "Too many requests." },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+          "X-RateLimit-Limit": String(rateLimit.limit),
+          "X-RateLimit-Remaining": "0",
+        },
+      }
+    );
+  }
+
   try {
     const rawBody = await request.json().catch(() => null);
     if (!rawBody || typeof rawBody !== "object") {

@@ -6,8 +6,8 @@ import { countWords, slugify } from "@/lib/ai-writer";
 import { prisma } from "@/lib/prisma";
 
 const faqItemSchema = z.object({
-  question: z.string().trim().min(1),
-  answer: z.string().trim().min(1),
+  question: z.string().trim().min(1).max(500),
+  answer: z.string().trim().min(1).max(2000),
 });
 
 const createArticleSchema = z.object({
@@ -18,8 +18,12 @@ const createArticleSchema = z.object({
   keywords: z.string().trim().max(500).nullable().optional(),
   category: z.string().trim().max(100).nullable().optional(),
   targetArea: z.string().trim().max(120).nullable().optional(),
-  contentMarkdown: z.string().trim().min(20, "Konten artikel minimal 20 karakter."),
-  faqJson: z.string().nullable().optional(),
+  contentMarkdown: z
+    .string()
+    .trim()
+    .min(20, "Konten artikel minimal 20 karakter.")
+    .max(200_000, "Konten artikel terlalu panjang."),
+  faqJson: z.string().max(50_000).nullable().optional(),
   status: z.enum(["DRAFT", "PUBLISHED"]).optional(),
 });
 
@@ -66,7 +70,7 @@ export async function GET(request: NextRequest) {
   }
 
   const statusParam = request.nextUrl.searchParams.get("status")?.trim().toUpperCase();
-  const q = request.nextUrl.searchParams.get("q")?.trim() || "";
+  const q = (request.nextUrl.searchParams.get("q")?.trim() || "").slice(0, 200);
 
   const where: Prisma.ArticleWhereInput = {};
   if (statusParam === "DRAFT" || statusParam === "PUBLISHED") {
