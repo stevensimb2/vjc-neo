@@ -1,0 +1,16 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-vjc-royal: #1B0D8E;
+  --color-vjc-slate: #0F172A;
+  --color-vjc-white: #FFFFFF;
+  --color-vjc-sky: #0EA5E9;
+  --color-vjc-emerald: #10B981;
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body {
+  background-color: #FFFFFF;
+  color: #0F172A;
+}
