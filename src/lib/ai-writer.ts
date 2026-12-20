@@ -240,6 +240,7 @@ async function ensureUniqueSlug(rawSlug: string): Promise<string> {
 
 interface ChatCompletionResponse {
   choices?: Array<{
+    finish_reason?: string | null;
     message?: {
       content?: string | null;
     };
@@ -322,7 +323,7 @@ export async function generateSeoArticle(
   const baseBody = {
     model,
     temperature: 0.7,
-    max_tokens: 4500,
+    max_tokens: 16384,
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
@@ -398,13 +399,20 @@ export async function generateSeoArticle(
   }
 
   const data = (await response.json()) as ChatCompletionResponse;
-  const content = data.choices?.[0]?.message?.content;
+  const choice = data.choices?.[0];
+  const content = choice?.message?.content;
   if (!content || typeof content !== "string") {
     const apiErr = data.error?.message;
     throw new Error(
       apiErr
         ? `Gagal mendapatkan konten dari AI: ${apiErr}`
         : "Respon AI kosong atau tidak sesuai format OpenAI chat/completions."
+    );
+  }
+
+  if (choice?.finish_reason === "length") {
+    throw new Error(
+      "Respon AI terpotong sebelum JSON selesai (finish_reason: length). Silakan coba lagi atau gunakan model dengan batas output lebih besar."
     );
   }
 
