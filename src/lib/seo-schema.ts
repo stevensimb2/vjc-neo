@@ -1,7 +1,7 @@
 import { SERVICE_AREAS } from "@/data/service-areas";
 
 const DEFAULT_SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://vensjayacomputindo.com"
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://vjc.my.id"
 ).replace(/\/+$/, "");
 
 export const VJC_CONFIG = {

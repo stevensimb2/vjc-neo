@@ -13,7 +13,7 @@ export interface BusinessConfig {
   logoUrl: string;
 }
 
-const DEFAULT_SITE_URL = "https://vensjayacomputindo.com";
+const DEFAULT_SITE_URL = "https://vjc.my.id";
 const DEFAULT_BUSINESS_NAME = "Vens Jaya Computindo";
 const DEFAULT_PHONE_DISPLAY = "+62 851 7303 8819";
 const DEFAULT_WHATSAPP_DIGITS = "6285173038819";

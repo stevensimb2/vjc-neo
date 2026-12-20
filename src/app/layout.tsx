@@ -10,7 +10,7 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://vensjayacomputindo.com";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://vjc.my.id";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

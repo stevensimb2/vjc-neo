@@ -184,7 +184,7 @@ async function discoverFromOverpass(
         headers: {
           "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
           "User-Agent":
-            "VensJayaComputindo-LeadFinder/1.0 (+https://vensjayacomputindo.com)",
+            "VensJayaComputindo-LeadFinder/1.0 (+https://vjc.my.id)",
         },
         body: new URLSearchParams({ data: query }).toString(),
         signal: AbortSignal.timeout(28_000),
