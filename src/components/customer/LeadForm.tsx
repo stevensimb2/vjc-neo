@@ -1,9 +1,84 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { CheckCircle2, Loader2, MessageCircle, Send } from "lucide-react";
 import { getAttributionParams, trackEvent } from "./analytics";
 import { JABODETABEK_CITIES, PROPERTY_TYPES } from "./site-data";
+
+const TURNSTILE_SITE_KEY =
+  process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
+const TURNSTILE_SCRIPT_SRC =
+  "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+const TURNSTILE_SCRIPT_ATTR = "data-vjc-turnstile";
+
+interface TurnstileRenderOptions {
+  sitekey: string;
+  theme?: "light" | "dark" | "auto";
+  callback?: (token: string) => void;
+  "expired-callback"?: () => void;
+  "error-callback"?: () => void;
+}
+
+interface TurnstileApi {
+  render: (container: HTMLElement, options: TurnstileRenderOptions) => string;
+  reset: (widgetId?: string) => void;
+  remove: (widgetId: string) => void;
+}
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
+let turnstileScriptPromise: Promise<TurnstileApi | null> | null = null;
+
+function loadTurnstileScript(): Promise<TurnstileApi | null> {
+  if (typeof window === "undefined") {
+    return Promise.resolve(null);
+  }
+  if (window.turnstile) {
+    return Promise.resolve(window.turnstile);
+  }
+  if (turnstileScriptPromise) {
+    return turnstileScriptPromise;
+  }
+
+  turnstileScriptPromise = new Promise<TurnstileApi | null>((resolve) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[${TURNSTILE_SCRIPT_ATTR}="true"]`
+    );
+
+    const handleLoad = () => {
+      resolve(window.turnstile ?? null);
+    };
+    const handleError = () => {
+      turnstileScriptPromise = null;
+      resolve(null);
+    };
+
+    if (existing) {
+      if (window.turnstile) {
+        resolve(window.turnstile);
+        return;
+      }
+      existing.addEventListener("load", handleLoad, { once: true });
+      existing.addEventListener("error", handleError, { once: true });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = TURNSTILE_SCRIPT_SRC;
+    script.async = true;
+    script.defer = true;
+    script.setAttribute(TURNSTILE_SCRIPT_ATTR, "true");
+    script.addEventListener("load", handleLoad, { once: true });
+    script.addEventListener("error", handleError, { once: true });
+    document.head.appendChild(script);
+  });
+
+  return turnstileScriptPromise;
+}
 
 interface LeadFormProps {
   source: string;
@@ -29,10 +104,80 @@ export function LeadForm({
   const [propertyType, setPropertyType] = useState(defaultPropertyType);
   const [message, setMessage] = useState("");
   const [website, setWebsite] = useState(""); // honeypot
+  const [turnstileToken, setTurnstileToken] = useState("");
+
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+
+  const resetTurnstile = useCallback(() => {
+    setTurnstileToken("");
+    const widgetId = turnstileWidgetIdRef.current;
+    if (widgetId && typeof window !== "undefined" && window.turnstile) {
+      try {
+        window.turnstile.reset(widgetId);
+      } catch {
+        // Ignore widget reset failures if unmounted mid-flight
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || submitted) {
+      return;
+    }
+
+    let cancelled = false;
+
+    void loadTurnstileScript().then((turnstile) => {
+      if (cancelled || !turnstile || !turnstileContainerRef.current) {
+        return;
+      }
+      if (turnstileWidgetIdRef.current) {
+        return;
+      }
+      turnstileWidgetIdRef.current = turnstile.render(
+        turnstileContainerRef.current,
+        {
+          sitekey: TURNSTILE_SITE_KEY,
+          theme: "light",
+          callback: (token: string) => {
+            if (!cancelled) {
+              setTurnstileToken(token);
+              setErrorMsg(null);
+            }
+          },
+          "expired-callback": () => {
+            if (!cancelled) {
+              setTurnstileToken("");
+            }
+          },
+          "error-callback": () => {
+            if (!cancelled) {
+              setTurnstileToken("");
+            }
+          },
+        }
+      );
+    });
+
+    return () => {
+      cancelled = true;
+      const widgetId = turnstileWidgetIdRef.current;
+      turnstileWidgetIdRef.current = null;
+      setTurnstileToken("");
+      if (widgetId && typeof window !== "undefined" && window.turnstile) {
+        try {
+          window.turnstile.remove(widgetId);
+        } catch {
+          // Ignore removal failures during teardown
+        }
+      }
+    };
+  }, [submitted]);
 
   const isCompact = variant === "compact";
 
@@ -47,6 +192,12 @@ export function LeadForm({
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrorMsg(null);
+
+    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+      setErrorMsg("Mohon selesaikan verifikasi keamanan terlebih dahulu.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -67,6 +218,7 @@ export function LeadForm({
           utmMedium: attribution.utmMedium,
           utmCampaign: attribution.utmCampaign,
           website,
+          ...(TURNSTILE_SITE_KEY ? { turnstileToken } : {}),
         }),
       });
 
@@ -76,6 +228,7 @@ export function LeadForm({
       } | null;
 
       if (!res.ok || !data?.ok) {
+        resetTurnstile();
         setErrorMsg(
           data?.error ||
             "Gagal mengirim formulir. Silakan coba lagi atau hubungi kami lewat WhatsApp."
@@ -83,10 +236,12 @@ export function LeadForm({
         return;
       }
 
+      resetTurnstile();
       trackEvent("form_submit");
       setSubmitted(true);
       onSubmitted?.();
     } catch {
+      resetTurnstile();
       setErrorMsg(
         "Koneksi terganggu. Silakan coba lagi atau langsung hubungi WhatsApp kami."
       );
@@ -290,6 +445,14 @@ export function LeadForm({
         >
           {errorMsg}
         </div>
+      )}
+
+      {TURNSTILE_SITE_KEY && (
+        <div
+          ref={turnstileContainerRef}
+          className="min-h-[65px]"
+          aria-label="Verifikasi keamanan"
+        />
       )}
 
       <button

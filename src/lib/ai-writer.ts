@@ -2,9 +2,17 @@ import { ArticleStatus, type Article } from "@prisma/client";
 import { z } from "zod";
 import { SEO_KEYWORDS } from "@/data/seo-keywords";
 import { SERVICE_AREAS } from "@/data/service-areas";
+import {
+  countWords,
+  ensureUniqueSlug,
+  faqItemSchema,
+  slugify,
+} from "@/lib/article-utils";
 import { prisma } from "@/lib/prisma";
 import { getSetting, redactSecrets } from "@/lib/settings";
 import { assertSafeExternalUrlWithDns } from "@/lib/url-safety";
+
+export { countWords, slugify };
 
 export interface FaqItem {
   question: string;
@@ -61,7 +69,7 @@ const FALLBACK_ROTATION_AREAS = [
   "Jabodetabek",
 ];
 
-const faqItemSchema = z.object({
+const llmFaqItemSchema = faqItemSchema.extend({
   question: z.string().trim().min(5),
   answer: z.string().trim().min(10),
 });
@@ -75,30 +83,8 @@ const llmOutputSchema = z.object({
   category: z.string().trim().min(2),
   targetArea: z.string().trim().min(2),
   contentMarkdown: z.string().trim().min(300),
-  faqJson: z.union([z.array(faqItemSchema), z.string()]),
+  faqJson: z.union([z.array(llmFaqItemSchema), z.string()]),
 });
-
-export function slugify(input: string): string {
-  const cleaned = input
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9\s-]/g, " ")
-    .trim()
-    .replace(/[\s_-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  return cleaned.slice(0, 96).replace(/-+$/g, "") || `artikel-cctv-${Date.now()}`;
-}
-
-export function countWords(markdown: string): number {
-  const stripped = markdown
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/[#>*_`|~[\]()\-]/g, " ")
-    .replace(/https?:\/\/\S+/g, " ")
-    .trim();
-  if (!stripped) return 0;
-  return stripped.split(/\s+/).filter(Boolean).length;
-}
 
 function buildChatCompletionsEndpoint(baseUrl: string): string {
   const trimmed = baseUrl.trim().replace(/\/+$/, "");
@@ -108,7 +94,7 @@ function buildChatCompletionsEndpoint(baseUrl: string): string {
   return `${trimmed}/chat/completions`;
 }
 
-function extractJsonObject(raw: string): string {
+export function extractJsonObject(raw: string): string {
   const trimmed = raw.trim();
   const fencedMatch = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   const candidate = fencedMatch ? fencedMatch[1].trim() : trimmed;
@@ -130,7 +116,7 @@ function normalizeFaqJson(rawFaq: FaqItem[] | string): string {
       throw new Error("Format faqJson dari AI bukan JSON array yang valid.");
     }
   }
-  const parsed = z.array(faqItemSchema).min(1).safeParse(items);
+  const parsed = z.array(llmFaqItemSchema).min(1).safeParse(items);
   if (!parsed.success) {
     throw new Error("Struktur faqJson harus berupa array { question, answer }.");
   }
@@ -214,28 +200,6 @@ async function selectTopic(options?: GenerateArticleOptions): Promise<TopicSeed>
     category: options?.category?.trim() || base.category,
     targetArea: area,
   };
-}
-
-async function ensureUniqueSlug(rawSlug: string): Promise<string> {
-  const baseSlug = slugify(rawSlug);
-  const existing = await prisma.article.findUnique({
-    where: { slug: baseSlug },
-    select: { id: true },
-  });
-  if (!existing) return baseSlug;
-
-  let suffix = 2;
-  while (suffix <= 50) {
-    const candidate = `${baseSlug}-${suffix}`;
-    const conflict = await prisma.article.findUnique({
-      where: { slug: candidate },
-      select: { id: true },
-    });
-    if (!conflict) return candidate;
-    suffix += 1;
-  }
-
-  return `${baseSlug}-${Date.now()}`;
 }
 
 interface ChatCompletionResponse {

@@ -5,7 +5,7 @@ import {
   isValidEmailAddress,
   renderTemplateText,
   type EmailTemplateVariables,
-} from "@/components/leads-finder/constants";
+} from "@/lib/outreach-utils";
 
 export { DEFAULT_OUTREACH_TEMPLATE, isValidEmailAddress, renderTemplateText };
 export type { EmailTemplateVariables };

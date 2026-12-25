@@ -2,48 +2,18 @@
 
 import { useState, type FormEvent } from "react";
 import {
-  Eye,
-  Loader2,
-  Mail,
-  MapPin,
-  MessageCircle,
-  Search,
-  Trash2,
-  X,
-  Building2,
-} from "lucide-react";
-import {
-  formatWhatsAppHref,
   LEAD_STATUSES,
   type LeadStatus,
   type LeadStatusCounts,
   type SerializedLead,
 } from "@/components/admin/analytics-utils";
+import { LeadDetailModal } from "@/components/admin/leads/LeadDetailModal";
+import { LeadsFilterBar } from "@/components/admin/leads/LeadsFilterBar";
+import { LeadsTable } from "@/components/admin/leads/LeadsTable";
 
 interface LeadsManagerProps {
   initialLeads: SerializedLead[];
   initialCounts: LeadStatusCounts;
-}
-
-const STATUS_BADGE_CLASSES: Record<LeadStatus, string> = {
-  NEW: "border-[#0EA5E9]/30 bg-[#0EA5E9]/10 text-[#0369A1]",
-  CONTACTED: "border-amber-300 bg-amber-50 text-amber-800",
-  SURVEY: "border-[#1B0D8E]/30 bg-[#1B0D8E]/10 text-[#1B0D8E]",
-  CLOSED: "border-[#10B981]/30 bg-[#10B981]/10 text-[#065F46]",
-};
-
-function formatDate(iso: string): string {
-  try {
-    return new Date(iso).toLocaleDateString("id-ID", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
-  }
 }
 
 export default function LeadsManager({
@@ -198,14 +168,6 @@ export default function LeadsManager({
     }
   }
 
-  const filterTabs: Array<{ value: "ALL" | LeadStatus; label: string; count: number }> = [
-    { value: "ALL", label: "Semua", count: counts.total },
-    { value: "NEW", label: "NEW", count: counts.NEW },
-    { value: "CONTACTED", label: "CONTACTED", count: counts.CONTACTED },
-    { value: "SURVEY", label: "SURVEY", count: counts.SURVEY },
-    { value: "CLOSED", label: "CLOSED", count: counts.CLOSED },
-  ];
-
   return (
     <div className="space-y-6">
       <div>
@@ -213,7 +175,8 @@ export default function LeadsManager({
           Customer Leads Masuk
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Kelola permintaan survey dan konsultasi CCTV dari calon pelanggan Vens Jaya Computindo.
+          Kelola permintaan survey dan konsultasi CCTV dari calon pelanggan Vens
+          Jaya Computindo.
         </p>
       </div>
 
@@ -226,305 +189,33 @@ export default function LeadsManager({
         </div>
       )}
 
-      {/* Filter & Search */}
-      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-wrap gap-2">
-          {filterTabs.map((tab) => (
-            <button
-              key={tab.value}
-              type="button"
-              onClick={() => handleStatusTab(tab.value)}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
-                statusFilter === tab.value
-                  ? "border-[#1B0D8E] bg-[#1B0D8E] text-white"
-                  : "border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100"
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-                  statusFilter === tab.value
-                    ? "bg-white/20 text-white"
-                    : "bg-slate-200 text-slate-700"
-                }`}
-              >
-                {tab.count}
-              </span>
-            </button>
-          ))}
-        </div>
+      <LeadsFilterBar
+        statusFilter={statusFilter}
+        counts={counts}
+        searchInput={searchInput}
+        loading={loading}
+        onStatusTab={handleStatusTab}
+        onSearchInputChange={setSearchInput}
+        onSearchSubmit={handleSearchSubmit}
+      />
 
-        <form onSubmit={handleSearchSubmit} className="flex w-full gap-2 lg:w-80">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="text"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Cari nama, WA, kota..."
-              className="w-full rounded-lg border border-slate-300 py-1.5 pl-9 pr-3 text-xs text-[#0F172A] outline-none transition focus:border-[#1B0D8E] focus:ring-2 focus:ring-[#1B0D8E]/15"
-            />
-          </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="rounded-lg bg-[#1B0D8E] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#160A75] disabled:opacity-60"
-          >
-            {loading ? "..." : "Cari"}
-          </button>
-        </form>
-      </div>
+      <LeadsTable
+        leads={leads}
+        loading={loading}
+        updatingId={updatingId}
+        deletingId={deletingId}
+        onUpdateStatus={(leadId, nextStatus) =>
+          void handleUpdateStatus(leadId, nextStatus)
+        }
+        onSelectLead={setSelectedLead}
+        onDelete={(lead) => void handleDelete(lead)}
+      />
 
-      {/* Table */}
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        {loading && leads.length === 0 ? (
-          <div className="flex items-center justify-center py-12 text-sm text-slate-500">
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#1B0D8E]" />
-            Memuat data leads...
-          </div>
-        ) : leads.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-200 py-12 text-center text-sm text-slate-500">
-            Tidak ada lead yang sesuai dengan filter saat ini.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="pb-2.5 pr-3 font-semibold">Pelanggan</th>
-                  <th className="pb-2.5 pr-3 font-semibold">Kota / Properti</th>
-                  <th className="pb-2.5 pr-3 font-semibold">Sumber / UTM</th>
-                  <th className="pb-2.5 pr-3 font-semibold">Tanggal</th>
-                  <th className="pb-2.5 pr-3 font-semibold">Status</th>
-                  <th className="pb-2.5 text-right font-semibold">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {leads.map((lead) => {
-                  const statusKey = (LEAD_STATUSES as readonly string[]).includes(
-                    lead.status
-                  )
-                    ? (lead.status as LeadStatus)
-                    : "NEW";
-                  return (
-                    <tr key={lead.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 pr-3">
-                        <p className="font-semibold text-[#0F172A]">
-                          {lead.name}
-                        </p>
-                        <div className="mt-0.5 flex flex-wrap items-center gap-3">
-                          <a
-                            href={formatWhatsAppHref(lead.phone)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-medium text-[#10B981] hover:underline"
-                          >
-                            <MessageCircle className="h-3 w-3" />
-                            <span>{lead.phone}</span>
-                          </a>
-                          {lead.email && (
-                            <span className="inline-flex items-center gap-1 text-slate-500">
-                              <Mail className="h-3 w-3" />
-                              {lead.email}
-                            </span>
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 pr-3 text-slate-600">
-                        <p className="flex items-center gap-1">
-                          <MapPin className="h-3 w-3 text-slate-400" />
-                          <span>{lead.city || "-"}</span>
-                        </p>
-                        <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-400">
-                          <Building2 className="h-3 w-3" />
-                          <span>{lead.propertyType || "-"}</span>
-                        </p>
-                      </td>
-                      <td className="py-3 pr-3 text-slate-600">
-                        <p>{lead.source || "Website"}</p>
-                        {(lead.utmSource || lead.utmCampaign) && (
-                          <p className="mt-0.5 text-[11px] text-[#0369A1]">
-                            {[lead.utmSource, lead.utmMedium, lead.utmCampaign]
-                              .filter(Boolean)
-                              .join(" / ")}
-                          </p>
-                        )}
-                      </td>
-                      <td className="py-3 pr-3 text-slate-500">
-                        {formatDate(lead.createdAt)}
-                      </td>
-                      <td className="py-3 pr-3">
-                        <div className="flex items-center gap-1.5">
-                          <select
-                            aria-label={`Status untuk ${lead.name}`}
-                            value={statusKey}
-                            disabled={updatingId === lead.id}
-                            onChange={(e) =>
-                              handleUpdateStatus(
-                                lead.id,
-                                e.target.value as LeadStatus
-                              )
-                            }
-                            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold outline-none ${STATUS_BADGE_CLASSES[statusKey]}`}
-                          >
-                            {LEAD_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
-                          {updatingId === lead.id && (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1B0D8E]" />
-                          )}
-                        </div>
-                      </td>
-                      <td className="py-3 text-right">
-                        <div className="inline-flex items-center gap-1">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedLead(lead)}
-                            title="Detail lead"
-                            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-[#1B0D8E] hover:text-[#1B0D8E]"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDelete(lead)}
-                            disabled={deletingId === lead.id}
-                            title="Hapus lead"
-                            className="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-red-300 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
-                          >
-                            {deletingId === lead.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
-
-      {/* Lead Detail Modal */}
       {selectedLead && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="lead-detail-title"
-        >
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl">
-            <div className="mb-4 flex items-start justify-between gap-3">
-              <div>
-                <h2
-                  id="lead-detail-title"
-                  className="text-lg font-bold text-[#0F172A]"
-                >
-                  {selectedLead.name}
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Masuk: {formatDate(selectedLead.createdAt)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedLead(null)}
-                aria-label="Tutup detail"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <dl className="grid gap-3 rounded-xl bg-slate-50 p-4 text-xs sm:grid-cols-2">
-              <div>
-                <dt className="font-semibold text-slate-500">Telepon / WA</dt>
-                <dd className="mt-0.5 font-medium text-[#0F172A]">
-                  {selectedLead.phone}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-slate-500">Email</dt>
-                <dd className="mt-0.5 text-[#0F172A]">
-                  {selectedLead.email || "-"}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-slate-500">Kota</dt>
-                <dd className="mt-0.5 text-[#0F172A]">
-                  {selectedLead.city || "-"}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-slate-500">Tipe Properti</dt>
-                <dd className="mt-0.5 text-[#0F172A]">
-                  {selectedLead.propertyType || "-"}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-slate-500">Sumber</dt>
-                <dd className="mt-0.5 text-[#0F172A]">
-                  {selectedLead.source || "Website"}
-                </dd>
-              </div>
-              <div>
-                <dt className="font-semibold text-slate-500">Status</dt>
-                <dd className="mt-0.5 font-semibold text-[#1B0D8E]">
-                  {selectedLead.status}
-                </dd>
-              </div>
-              <div className="sm:col-span-2">
-                <dt className="font-semibold text-slate-500">
-                  UTM (Source / Medium / Campaign)
-                </dt>
-                <dd className="mt-0.5 text-[#0F172A]">
-                  {[
-                    selectedLead.utmSource,
-                    selectedLead.utmMedium,
-                    selectedLead.utmCampaign,
-                  ]
-                    .filter(Boolean)
-                    .join(" / ") || "-"}
-                </dd>
-              </div>
-            </dl>
-
-            <div className="mt-4">
-              <p className="mb-1 text-xs font-semibold text-slate-500">
-                Pesan Pelanggan
-              </p>
-              <div className="rounded-xl border border-slate-200 p-3 text-sm text-[#0F172A] whitespace-pre-wrap">
-                {selectedLead.message || "Tidak ada pesan tambahan."}
-              </div>
-            </div>
-
-            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
-              <a
-                href={formatWhatsAppHref(selectedLead.phone)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#10B981] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#059669]"
-              >
-                <MessageCircle className="h-4 w-4" />
-                <span>Hubungi via WhatsApp</span>
-              </a>
-              <button
-                type="button"
-                onClick={() => setSelectedLead(null)}
-                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-              >
-                Tutup
-              </button>
-            </div>
-          </div>
-        </div>
+        <LeadDetailModal
+          lead={selectedLead}
+          onClose={() => setSelectedLead(null)}
+        />
       )}
     </div>
   );

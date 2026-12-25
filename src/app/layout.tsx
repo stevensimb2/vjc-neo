@@ -33,21 +33,12 @@ export const metadata: Metadata = {
     siteName: "Vens Jaya Computindo",
     locale: "id_ID",
     type: "website",
-    images: [
-      {
-        url: "/logo-vjc.png",
-        width: 512,
-        height: 512,
-        alt: "Logo Vens Jaya Computindo (VJC)",
-      },
-    ],
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Vens Jaya Computindo (VJC) | Jasa Pasang CCTV & Sistem Keamanan",
     description:
       "Jasa pasang CCTV dan sistem keamanan terpercaya. Hubungi +62 851 7303 8819.",
-    images: ["/logo-vjc.png"],
   },
 };
 

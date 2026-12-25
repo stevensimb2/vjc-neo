@@ -84,14 +84,6 @@ export async function generateMetadata({
       locale: "id_ID",
       publishedTime: article.createdAt.toISOString(),
       modifiedTime: article.updatedAt.toISOString(),
-      images: [
-        {
-          url: "/logo-vjc.png",
-          width: 512,
-          height: 512,
-          alt: title,
-        },
-      ],
     },
   };
 }
