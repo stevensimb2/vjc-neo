@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { withAdminGuard } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 import {
   aggregateAnalytics,
@@ -11,12 +11,7 @@ import {
   type SerializedLead,
 } from "@/components/admin/analytics-utils";
 
-export async function GET(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = withAdminGuard(async (request: NextRequest) => {
   const rangeParam = request.nextUrl.searchParams.get("range");
   const range = parseAnalyticsRange(rangeParam);
   const startDate = getRangeStartDate(range);
@@ -84,4 +79,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

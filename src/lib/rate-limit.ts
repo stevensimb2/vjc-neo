@@ -1,3 +1,6 @@
+import { prisma } from "@/lib/prisma";
+import { redactSecrets } from "@/lib/settings";
+
 export interface RateLimitOptions {
   namespace: string;
   limit: number;
@@ -47,17 +50,20 @@ function normalizeIpCandidate(raw: string): string {
 }
 
 export function getClientIp(request: Request): string {
-  const xff = request.headers.get("x-forwarded-for");
-  if (xff) {
-    const firstHop = xff.split(",")[0];
-    const normalized = normalizeIpCandidate(firstHop ?? "");
-    if (normalized) return normalized;
-  }
-
   const cfIp = request.headers.get("cf-connecting-ip");
   if (cfIp) {
     const normalized = normalizeIpCandidate(cfIp);
     if (normalized) return normalized;
+  }
+
+  const xff = request.headers.get("x-forwarded-for");
+  if (xff) {
+    const hops = xff
+      .split(",")
+      .map((hop) => normalizeIpCandidate(hop))
+      .filter(Boolean);
+    const rightmostHop = hops[hops.length - 1];
+    if (rightmostHop) return rightmostHop;
   }
 
   const realIp = request.headers.get("x-real-ip");
@@ -88,22 +94,22 @@ function pruneExpiredBuckets(now: number): void {
   }
 }
 
-export function checkRateLimit(
-  request: Request,
-  options: RateLimitOptions
+export function checkRateLimitByKey(
+  key: string,
+  options: Omit<RateLimitOptions, "namespace"> & { namespace: string }
 ): RateLimitResult {
   const now = Date.now();
   if (buckets.size >= MAX_BUCKETS) {
     pruneExpiredBuckets(now);
   }
 
-  const ip = getClientIp(request);
-  const key = `${options.namespace}:${ip}`;
-  const existing = buckets.get(key);
+  const normalizedKey = key.trim().slice(0, 256).toLowerCase() || "unknown";
+  const bucketKey = `${options.namespace}:${normalizedKey}`;
+  const existing = buckets.get(bucketKey);
 
   if (!existing || existing.resetAt <= now) {
     const resetAt = now + options.windowMs;
-    buckets.set(key, { count: 1, resetAt });
+    buckets.set(bucketKey, { count: 1, resetAt });
     return {
       allowed: true,
       limit: options.limit,
@@ -132,4 +138,143 @@ export function checkRateLimit(
     remaining: Math.max(0, options.limit - existing.count),
     retryAfterSeconds: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)),
   };
+}
+
+export function checkRateLimit(
+  request: Request,
+  options: RateLimitOptions
+): RateLimitResult {
+  return checkRateLimitByKey(getClientIp(request), options);
+}
+
+const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
+const FALLBACK_WARN_INTERVAL_MS = 5 * 60 * 1000;
+let lastCleanupAt = 0;
+let lastFallbackWarnAt = 0;
+
+function maybeCleanupExpiredBuckets(now: number): void {
+  if (now - lastCleanupAt < CLEANUP_INTERVAL_MS) return;
+  lastCleanupAt = now;
+  void prisma.rateLimitBucket
+    .deleteMany({ where: { resetAt: { lte: new Date(now) } } })
+    .catch(() => {
+      // Non-fatal opportunistic cleanup
+    });
+}
+
+interface PersistentRateLimitRow {
+  count: number | bigint;
+  resetAt: Date | string;
+}
+
+export type RateLimitUpsertExecutor = (
+  bucketKey: string,
+  limit: number,
+  nowDate: Date,
+  nextResetAt: Date
+) => Promise<PersistentRateLimitRow[]>;
+
+const defaultPersistentUpsert: RateLimitUpsertExecutor = (
+  bucketKey,
+  limit,
+  nowDate,
+  nextResetAt
+) =>
+  prisma.$queryRaw<PersistentRateLimitRow[]>`
+    INSERT INTO "RateLimitBucket" ("key", "count", "resetAt")
+    VALUES (${bucketKey}, 1, ${nextResetAt})
+    ON CONFLICT ("key") DO UPDATE SET
+      "count" = CASE
+        WHEN "RateLimitBucket"."resetAt" <= ${nowDate} THEN 1
+        WHEN "RateLimitBucket"."count" > ${limit} THEN "RateLimitBucket"."count"
+        ELSE "RateLimitBucket"."count" + 1
+      END,
+      "resetAt" = CASE
+        WHEN "RateLimitBucket"."resetAt" <= ${nowDate} THEN ${nextResetAt}
+        ELSE "RateLimitBucket"."resetAt"
+      END
+    RETURNING "count", "resetAt"
+  `;
+
+async function runAtomicPersistentUpsert(
+  bucketKey: string,
+  options: RateLimitOptions,
+  now: number,
+  executor: RateLimitUpsertExecutor = defaultPersistentUpsert
+): Promise<RateLimitResult> {
+  const nowDate = new Date(now);
+  const nextResetAt = new Date(now + options.windowMs);
+  const rows = await executor(bucketKey, options.limit, nowDate, nextResetAt);
+  const row = rows[0];
+  if (!row) {
+    throw new Error("Atomic rate-limit upsert returned no rows.");
+  }
+
+  const count = Number(row.count);
+  const resetAtMs =
+    row.resetAt instanceof Date
+      ? row.resetAt.getTime()
+      : new Date(row.resetAt).getTime();
+  const retryAfterSeconds = Math.max(1, Math.ceil((resetAtMs - now) / 1000));
+
+  if (count > options.limit) {
+    return {
+      allowed: false,
+      limit: options.limit,
+      remaining: 0,
+      retryAfterSeconds,
+    };
+  }
+
+  return {
+    allowed: true,
+    limit: options.limit,
+    remaining: Math.max(0, options.limit - count),
+    retryAfterSeconds,
+  };
+}
+
+export async function checkPersistentRateLimitByKey(
+  key: string,
+  options: RateLimitOptions,
+  deps?: { upsert?: RateLimitUpsertExecutor }
+): Promise<RateLimitResult> {
+  if (!deps?.upsert && (!process.env.DATABASE_URL || process.env.NODE_ENV === "test")) {
+    return checkRateLimitByKey(key, options);
+  }
+
+  const now = Date.now();
+  const normalizedKey = key.trim().slice(0, 256).toLowerCase() || "unknown";
+  const bucketKey = `${options.namespace}:${normalizedKey}`;
+
+  if (!deps?.upsert) {
+    maybeCleanupExpiredBuckets(now);
+  }
+
+  try {
+    return await runAtomicPersistentUpsert(
+      bucketKey,
+      options,
+      now,
+      deps?.upsert
+    );
+  } catch (err) {
+    if (!deps?.upsert && now - lastFallbackWarnAt >= FALLBACK_WARN_INTERVAL_MS) {
+      lastFallbackWarnAt = now;
+      const msg =
+        err instanceof Error ? redactSecrets(err.message) : "Unknown error";
+      console.warn(
+        "[rate-limit] Persistent DB rate limit failed; falling back to in-memory store:",
+        msg
+      );
+    }
+    return checkRateLimitByKey(key, options);
+  }
+}
+
+export async function checkPersistentRateLimit(
+  request: Request,
+  options: RateLimitOptions
+): Promise<RateLimitResult> {
+  return checkPersistentRateLimitByKey(getClientIp(request), options);
 }

@@ -1,9 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getSiteUrl } from "@/components/customer/site-config";
+import { isOriginAllowed } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkPersistentRateLimit, getClientIp } from "@/lib/rate-limit";
 import { redactSecrets } from "@/lib/settings";
 import { notifyTelegramLead } from "@/lib/telegram";
+
+const LEAD_DEDUPE_WINDOW_MS = 15 * 60 * 1000;
+const TURNSTILE_VERIFY_URL =
+  "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+let hasWarnedMissingTurnstile = false;
+
+function isAllowedLeadOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get("origin")?.trim();
+  if (origin) {
+    const extraAllowedHostnames: string[] = [];
+    try {
+      const siteHostname = new URL(getSiteUrl()).hostname.toLowerCase();
+      if (siteHostname) extraAllowedHostnames.push(siteHostname);
+    } catch {
+      // Ignore malformed site URL
+    }
+    return isOriginAllowed(origin, request, { extraAllowedHostnames });
+  }
+
+  const secFetchSite = request.headers
+    .get("sec-fetch-site")
+    ?.trim()
+    .toLowerCase();
+  if (secFetchSite) {
+    return secFetchSite === "same-origin";
+  }
+
+  return true;
+}
 
 const optionalTrimmedString = (max: number) =>
   z
@@ -50,7 +81,58 @@ const leadSchema = z.object({
   utmMedium: optionalTrimmedString(120),
   utmCampaign: optionalTrimmedString(120),
   website: z.string().max(500).optional(), // Honeypot field
+  turnstileToken: z.string().trim().max(4096).optional().nullable(),
 });
+
+function normalizePhoneDigits(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("0")) {
+    return `62${digits.slice(1)}`;
+  }
+  return digits;
+}
+
+async function verifyTurnstileToken(
+  token: string,
+  secretKey: string,
+  clientIp: string
+): Promise<boolean> {
+  try {
+    const formBody = new URLSearchParams({
+      secret: secretKey,
+      response: token,
+    });
+    if (clientIp && clientIp !== "unknown") {
+      formBody.set("remoteip", clientIp);
+    }
+
+    const response = await fetch(TURNSTILE_VERIFY_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: formBody.toString(),
+      signal: AbortSignal.timeout(5000),
+    });
+
+    if (!response.ok) {
+      return false;
+    }
+
+    const payload = (await response.json().catch(() => null)) as {
+      success?: boolean;
+    } | null;
+    return payload?.success === true;
+  } catch (err) {
+    console.error(
+      "[api/public/leads] Turnstile verification error:",
+      err instanceof Error
+        ? redactSecrets(err.message, [secretKey])
+        : "Unknown error"
+    );
+    return false;
+  }
+}
 
 function buildSourceLabel(
   source: string | null,
@@ -71,10 +153,17 @@ function buildSourceLabel(
 }
 
 export async function POST(request: NextRequest) {
-  const rateLimit = checkRateLimit(request, {
+  if (process.env.NODE_ENV === "production" && !isAllowedLeadOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden origin." },
+      { status: 403 }
+    );
+  }
+
+  const rateLimit = await checkPersistentRateLimit(request, {
     namespace: "public-leads",
-    limit: 10,
-    windowMs: 10 * 60 * 1000,
+    limit: 5,
+    windowMs: 15 * 60 * 1000,
   });
   if (!rateLimit.allowed) {
     return NextResponse.json(
@@ -119,6 +208,69 @@ export async function POST(request: NextRequest) {
     // Silent accept for spam honeypot
     if (data.website && data.website.trim().length > 0) {
       return NextResponse.json({ ok: true, id: "accepted" }, { status: 201 });
+    }
+
+    // Optional Cloudflare Turnstile verification (active when TURNSTILE_SECRET_KEY is configured)
+    const turnstileSecret = process.env.TURNSTILE_SECRET_KEY?.trim();
+    if (turnstileSecret) {
+      const token = data.turnstileToken?.trim();
+      if (!token) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "Verifikasi keamanan diperlukan. Silakan muat ulang halaman dan coba lagi.",
+          },
+          { status: 400 }
+        );
+      }
+      const turnstileValid = await verifyTurnstileToken(
+        token,
+        turnstileSecret,
+        getClientIp(request)
+      );
+      if (!turnstileValid) {
+        return NextResponse.json(
+          {
+            ok: false,
+            error:
+              "Verifikasi keamanan gagal. Silakan coba lagi atau hubungi kami melalui WhatsApp.",
+          },
+          { status: 400 }
+        );
+      }
+    } else if (
+      process.env.NODE_ENV === "production" &&
+      !hasWarnedMissingTurnstile
+    ) {
+      hasWarnedMissingTurnstile = true;
+      console.warn(
+        "[api/public/leads] WARNING: TURNSTILE_SECRET_KEY is not set in production; Turnstile verification is bypassed."
+      );
+    }
+
+    // Deduplicate same normalized phone within the last 15 minutes to prevent DB/Telegram floods
+    const submittedPhoneDigits = normalizePhoneDigits(data.phone);
+    const dedupeSince = new Date(Date.now() - LEAD_DEDUPE_WINDOW_MS);
+    const recentLeads = await prisma.customerLead.findMany({
+      where: { createdAt: { gte: dedupeSince } },
+      select: { id: true, phone: true },
+      orderBy: { createdAt: "desc" },
+      take: 200,
+    });
+    const duplicateLead = recentLeads.find(
+      (lead) => normalizePhoneDigits(lead.phone) === submittedPhoneDigits
+    );
+    if (duplicateLead) {
+      return NextResponse.json(
+        {
+          ok: true,
+          deduplicated: true,
+          message:
+            "Permintaan konsultasi Anda sudah kami terima sebelumnya. Tim Vens Jaya Computindo akan segera menghubungi Anda.",
+        },
+        { status: 200 }
+      );
     }
 
     const headerReferer = request.headers.get("referer")?.slice(0, 300) || null;
@@ -187,7 +339,10 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (err) {
-    console.error("[api/public/leads] Failed to create lead:", err);
+    console.error(
+      "[api/public/leads] Failed to create lead:",
+      err instanceof Error ? redactSecrets(err.message) : "Unknown error"
+    );
     return NextResponse.json(
       {
         ok: false,

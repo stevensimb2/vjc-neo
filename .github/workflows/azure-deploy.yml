@@ -3,6 +3,9 @@
 #   - ACR_USERNAME               (Azure Container Registry admin username)
 #   - ACR_PASSWORD               (Azure Container Registry admin password)
 #
+# Recommended GitHub Secrets:
+#   - DATABASE_URL               (Production PostgreSQL URL for non-destructive `prisma db push` before deploy)
+#
 # Required GitHub Repository Variables (vars):
 #   - AZURE_CONTAINER_REGISTRY   (e.g. myregistry.azurecr.io)
 #   - AZURE_CONTAINER_APP_NAME   (Azure Container App name)
@@ -50,6 +53,9 @@ jobs:
       - name: TypeScript type check
         run: npx tsc --noEmit
 
+      - name: Run unit tests
+        run: npm test
+
       - name: ESLint check
         run: npm run lint
 
@@ -82,6 +88,23 @@ jobs:
           docker build -t "${IMAGE_BASE}:${{ github.sha }}" -t "${IMAGE_BASE}:latest" .
           docker push "${IMAGE_BASE}:${{ github.sha }}"
           docker push "${IMAGE_BASE}:latest"
+
+      - name: Setup Node.js for schema sync
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+
+      - name: Sync Prisma schema (non-destructive)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -n "$DATABASE_URL" ]; then
+            npm ci
+            npx prisma db push --skip-generate
+          else
+            echo "::warning::DATABASE_URL secret is not set; skipping automatic prisma db push. Run 'npx prisma db push' against production PostgreSQL before deploying."
+          fi
 
       - name: Deploy to Azure Container Apps
         uses: azure/container-apps-deploy-action@v2

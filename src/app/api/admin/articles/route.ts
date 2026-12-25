@@ -1,14 +1,13 @@
 import { ArticleStatus, Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getAdminSession } from "@/lib/auth";
-import { countWords, slugify } from "@/lib/ai-writer";
+import { withAdminGuard } from "@/lib/admin-guard";
+import {
+  ensureUniqueSlug,
+  serializeArticle,
+  validateFaqJsonString,
+} from "@/lib/article-utils";
 import { prisma } from "@/lib/prisma";
-
-const faqItemSchema = z.object({
-  question: z.string().trim().min(1).max(500),
-  answer: z.string().trim().min(1).max(2000),
-});
 
 const createArticleSchema = z.object({
   title: z.string().trim().min(5, "Judul minimal 5 karakter.").max(250),
@@ -27,48 +26,7 @@ const createArticleSchema = z.object({
   status: z.enum(["DRAFT", "PUBLISHED"]).optional(),
 });
 
-function validateFaqJsonString(raw?: string | null): string | null {
-  if (!raw || !raw.trim()) return null;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    throw new Error("Format faqJson harus berupa JSON array yang valid.");
-  }
-  const checked = z.array(faqItemSchema).safeParse(parsed);
-  if (!checked.success) {
-    throw new Error("Setiap item FAQ harus memiliki question dan answer.");
-  }
-  return checked.data.length > 0 ? JSON.stringify(checked.data) : null;
-}
-
-async function ensureUniqueSlug(input: string): Promise<string> {
-  const base = slugify(input);
-  const existing = await prisma.article.findUnique({
-    where: { slug: base },
-    select: { id: true },
-  });
-  if (!existing) return base;
-
-  let suffix = 2;
-  while (suffix <= 50) {
-    const candidate = `${base}-${suffix}`;
-    const found = await prisma.article.findUnique({
-      where: { slug: candidate },
-      select: { id: true },
-    });
-    if (!found) return candidate;
-    suffix += 1;
-  }
-  return `${base}-${Date.now()}`;
-}
-
-export async function GET(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = withAdminGuard(async (request: NextRequest) => {
   const statusParam = request.nextUrl.searchParams.get("status")?.trim().toUpperCase();
   const q = (request.nextUrl.searchParams.get("q")?.trim() || "").slice(0, 200);
 
@@ -107,24 +65,10 @@ export async function GET(request: NextRequest) {
       if (group.status === ArticleStatus.DRAFT) counts.draft = c;
     }
 
-    const articles = rows.map((article) => ({
-      id: article.id,
-      slug: article.slug,
-      title: article.title,
-      metaTitle: article.metaTitle,
-      metaDescription: article.metaDescription,
-      keywords: article.keywords,
-      category: article.category,
-      contentMarkdown: article.contentMarkdown,
-      faqJson: article.faqJson,
-      status: article.status,
-      targetArea: article.targetArea,
-      wordCount: countWords(article.contentMarkdown),
-      createdAt: article.createdAt.toISOString(),
-      updatedAt: article.updatedAt.toISOString(),
-    }));
-
-    return NextResponse.json({ articles, counts });
+    return NextResponse.json({
+      articles: rows.map(serializeArticle),
+      counts,
+    });
   } catch (error) {
     console.error("[admin/articles GET] Error:", error);
     return NextResponse.json(
@@ -132,14 +76,9 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
 
-export async function POST(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const POST = withAdminGuard(async (request: NextRequest) => {
   try {
     const body: unknown = await request.json().catch(() => null);
     const parsed = createArticleSchema.safeParse(body);
@@ -185,12 +124,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         ok: true,
-        article: {
-          ...created,
-          wordCount: countWords(created.contentMarkdown),
-          createdAt: created.createdAt.toISOString(),
-          updatedAt: created.updatedAt.toISOString(),
-        },
+        article: serializeArticle(created),
       },
       { status: 201 }
     );
@@ -201,4 +135,4 @@ export async function POST(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});

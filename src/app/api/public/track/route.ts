@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getSiteUrl } from "@/components/customer/site-config";
+import { isOriginAllowed } from "@/lib/csrf";
 import { prisma } from "@/lib/prisma";
-import { checkRateLimit } from "@/lib/rate-limit";
+import { checkPersistentRateLimit } from "@/lib/rate-limit";
 
 const ALLOWED_EVENTS = [
   "page_view",
@@ -9,6 +11,24 @@ const ALLOWED_EVENTS = [
   "phone_click",
   "form_submit",
 ] as const;
+
+const BOT_USER_AGENT_RE =
+  /bot|crawler|spider|headless|lighthouse|curl|wget|python-requests|go-http-client|scrapy|playwright|puppeteer/i;
+
+function isAllowedTrackOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get("origin")?.trim();
+  if (!origin) return true;
+
+  const extraAllowedHostnames: string[] = [];
+  try {
+    const siteHostname = new URL(getSiteUrl()).hostname.toLowerCase();
+    if (siteHostname) extraAllowedHostnames.push(siteHostname);
+  } catch {
+    // Ignore malformed site URL
+  }
+
+  return isOriginAllowed(origin, request, { extraAllowedHostnames });
+}
 
 const optionalString = (max: number) =>
   z
@@ -38,9 +58,16 @@ const trackSchema = z.object({
 });
 
 export async function POST(request: NextRequest) {
-  const rateLimit = checkRateLimit(request, {
+  if (process.env.NODE_ENV === "production" && !isAllowedTrackOrigin(request)) {
+    return NextResponse.json(
+      { ok: false, error: "Forbidden origin." },
+      { status: 403 }
+    );
+  }
+
+  const rateLimit = await checkPersistentRateLimit(request, {
     namespace: "public-track",
-    limit: 120,
+    limit: 60,
     windowMs: 60 * 1000,
   });
   if (!rateLimit.allowed) {
@@ -79,6 +106,10 @@ export async function POST(request: NextRequest) {
 
     const headerReferer = request.headers.get("referer");
     const userAgent = request.headers.get("user-agent")?.slice(0, 500) || null;
+
+    if (userAgent && BOT_USER_AGENT_RE.test(userAgent)) {
+      return NextResponse.json({ ok: true, ignored: true }, { status: 202 });
+    }
 
     await prisma.analyticsEvent.create({
       data: {

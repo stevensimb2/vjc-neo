@@ -114,3 +114,11 @@ model OutreachLead {
   @@index([emailStatus])
   @@index([city])
 }
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+}

@@ -3,6 +3,7 @@ import { ArticleStatus } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { generateAndSaveArticle } from "@/lib/ai-writer";
+import { checkPersistentRateLimit } from "@/lib/rate-limit";
 import { redactSecrets } from "@/lib/settings";
 
 const cronBodySchema = z
@@ -32,6 +33,25 @@ function isSecretMatch(provided: string, expected: string): boolean {
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimit = await checkPersistentRateLimit(request, {
+    namespace: "admin-auto-cron",
+    limit: 10,
+    windowMs: 15 * 60 * 1000,
+  });
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests." },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(rateLimit.retryAfterSeconds),
+          "X-RateLimit-Limit": String(rateLimit.limit),
+          "X-RateLimit-Remaining": "0",
+        },
+      }
+    );
+  }
+
   const expectedSecret = process.env.CRON_SECRET?.trim();
   if (!expectedSecret) {
     return NextResponse.json(

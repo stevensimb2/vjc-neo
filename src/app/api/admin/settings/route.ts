@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getAdminSession } from "@/lib/auth";
+import { withAdminGuard } from "@/lib/admin-guard";
+import { isValidEmailAddress } from "@/lib/outreach-utils";
 import {
   getAllSettings,
   maskSecretValue,
+  redactSecrets,
   setSetting,
   type SettingKey,
 } from "@/lib/settings";
 import { validateExternalBaseUrl } from "@/lib/url-safety";
-import { isValidEmailAddress } from "@/components/leads-finder/constants";
 
 const NON_SECRET_KEYS = [
   "FREELLM_BASE_URL",
@@ -77,30 +78,23 @@ async function buildMaskedPayload() {
   return { values, secrets };
 }
 
-export async function GET() {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = withAdminGuard(async () => {
   try {
     const payload = await buildMaskedPayload();
     return NextResponse.json(payload);
   } catch (error) {
-    console.error("[admin/settings GET] Error:", error);
+    console.error(
+      "[admin/settings GET] Error:",
+      error instanceof Error ? redactSecrets(error.message) : "Unknown error"
+    );
     return NextResponse.json(
       { error: "Gagal memuat pengaturan." },
       { status: 500 }
     );
   }
-}
+});
 
-export async function PUT(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const PUT = withAdminGuard(async (request: NextRequest) => {
   try {
     const body: unknown = await request.json().catch(() => null);
     const parsed = updateSettingsSchema.safeParse(body);
@@ -174,11 +168,11 @@ export async function PUT(request: NextRequest) {
   } catch (error) {
     console.error(
       "[admin/settings PUT] Error:",
-      error instanceof Error ? error.message : "Unknown error"
+      error instanceof Error ? redactSecrets(error.message) : "Unknown error"
     );
     return NextResponse.json(
       { error: "Gagal menyimpan pengaturan ke database." },
       { status: 500 }
     );
   }
-}
+});

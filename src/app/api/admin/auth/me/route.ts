@@ -1,12 +1,7 @@
 import { NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { withAdminGuard } from "@/lib/admin-guard";
 
-export async function GET() {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ authenticated: false }, { status: 401 });
-  }
-
+export const GET = withAdminGuard(async (_request, _context, session) => {
   return NextResponse.json({
     authenticated: true,
     user: {
@@ -15,4 +10,4 @@ export async function GET() {
       exp: session.exp,
     },
   });
-}
+});

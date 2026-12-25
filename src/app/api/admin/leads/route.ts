@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { NextRequest, NextResponse } from "next/server";
-import { getAdminSession } from "@/lib/auth";
+import { withAdminGuard } from "@/lib/admin-guard";
 import { prisma } from "@/lib/prisma";
 import {
   createEmptyLeadCounts,
@@ -9,12 +9,7 @@ import {
   type SerializedLead,
 } from "@/components/admin/analytics-utils";
 
-export async function GET(request: NextRequest) {
-  const session = await getAdminSession();
-  if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
+export const GET = withAdminGuard(async (request: NextRequest) => {
   const statusParam = request.nextUrl.searchParams.get("status")?.trim().toUpperCase();
   const q = request.nextUrl.searchParams.get("q")?.trim() || "";
 
@@ -83,4 +78,4 @@ export async function GET(request: NextRequest) {
       { status: 500 }
     );
   }
-}
+});
