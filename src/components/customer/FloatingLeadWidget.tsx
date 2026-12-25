@@ -9,12 +9,14 @@ interface FloatingLeadWidgetProps {
   whatsappUrl: string;
   whatsappDigits: string;
   phoneDisplay: string;
+  turnstileSiteKey?: string;
 }
 
 export function FloatingLeadWidget({
   whatsappUrl,
   whatsappDigits,
   phoneDisplay,
+  turnstileSiteKey,
 }: FloatingLeadWidgetProps) {
   const [open, setOpen] = useState(false);
 
@@ -63,6 +65,7 @@ export function FloatingLeadWidget({
               source="floating_widget"
               whatsappDigits={whatsappDigits}
               phoneDisplay={phoneDisplay}
+              turnstileSiteKey={turnstileSiteKey}
               variant="compact"
             />
           </div>

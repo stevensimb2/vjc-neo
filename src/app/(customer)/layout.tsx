@@ -50,6 +50,7 @@ export default async function CustomerLayout({
         whatsappUrl={config.whatsappUrl}
         whatsappDigits={config.whatsappDigits}
         phoneDisplay={config.phoneDisplay}
+        turnstileSiteKey={config.turnstileSiteKey}
       />
     </div>
   );

@@ -27,8 +27,10 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title:
-    "Jasa Pasang CCTV & Sistem Keamanan Jabodetabek | Vens Jaya Computindo (VJC)",
+  title: {
+    absolute:
+      "Jasa Pasang CCTV & Sistem Keamanan Jabodetabek | Vens Jaya Computindo (VJC)",
+  },
   description:
     "Vens Jaya Computindo (VJC) melayani jasa pasang CCTV, IP Camera, sistem alarm, dan access control untuk rumah, ruko, kantor, dan gudang di Jabodetabek. Survey gratis & garansi resmi. Hubungi +62 851 7303 8819.",
   alternates: {
@@ -200,6 +202,7 @@ export default async function HomePage() {
                 source="homepage_inline"
                 whatsappDigits={config.whatsappDigits}
                 phoneDisplay={config.phoneDisplay}
+                turnstileSiteKey={config.turnstileSiteKey}
                 variant="inline"
               />
             </div>

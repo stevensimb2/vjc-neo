@@ -246,6 +246,7 @@ export default async function KontakPage() {
                   source="kontak_page"
                   whatsappDigits={config.whatsappDigits}
                   phoneDisplay={config.phoneDisplay}
+                  turnstileSiteKey={config.turnstileSiteKey}
                   variant="full"
                 />
               </div>

@@ -11,6 +11,7 @@ export interface BusinessConfig {
   siteUrl: string;
   logoPath: string;
   logoUrl: string;
+  turnstileSiteKey: string;
 }
 
 const DEFAULT_SITE_URL = "https://vjc.my.id";
@@ -77,6 +78,10 @@ export async function getBusinessConfig(): Promise<BusinessConfig> {
     siteUrl,
     logoPath: "/logo-vjc.png",
     logoUrl: `${siteUrl}/logo-vjc.png`,
+    turnstileSiteKey:
+      process.env.TURNSTILE_SITE_KEY?.trim() ||
+      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ||
+      "",
   };
 }
 

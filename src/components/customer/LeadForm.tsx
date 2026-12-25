@@ -5,7 +5,7 @@ import { CheckCircle2, Loader2, MessageCircle, Send } from "lucide-react";
 import { getAttributionParams, trackEvent } from "./analytics";
 import { JABODETABEK_CITIES, PROPERTY_TYPES } from "./site-data";
 
-const TURNSTILE_SITE_KEY =
+const DEFAULT_TURNSTILE_SITE_KEY =
   process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
 const TURNSTILE_SCRIPT_SRC =
   "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
@@ -84,6 +84,7 @@ interface LeadFormProps {
   source: string;
   whatsappDigits: string;
   phoneDisplay: string;
+  turnstileSiteKey?: string;
   variant?: "inline" | "full" | "compact";
   defaultPropertyType?: string;
   onSubmitted?: () => void;
@@ -93,10 +94,13 @@ export function LeadForm({
   source,
   whatsappDigits,
   phoneDisplay,
+  turnstileSiteKey,
   variant = "inline",
   defaultPropertyType = "",
   onSubmitted,
 }: LeadFormProps) {
+  const effectiveTurnstileSiteKey =
+    turnstileSiteKey?.trim() || DEFAULT_TURNSTILE_SITE_KEY;
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -126,7 +130,7 @@ export function LeadForm({
   }, []);
 
   useEffect(() => {
-    if (!TURNSTILE_SITE_KEY || submitted) {
+    if (!effectiveTurnstileSiteKey || submitted) {
       return;
     }
 
@@ -142,7 +146,7 @@ export function LeadForm({
       turnstileWidgetIdRef.current = turnstile.render(
         turnstileContainerRef.current,
         {
-          sitekey: TURNSTILE_SITE_KEY,
+          sitekey: effectiveTurnstileSiteKey,
           theme: "light",
           callback: (token: string) => {
             if (!cancelled) {
@@ -177,7 +181,7 @@ export function LeadForm({
         }
       }
     };
-  }, [submitted]);
+  }, [effectiveTurnstileSiteKey, submitted]);
 
   const isCompact = variant === "compact";
 
@@ -193,7 +197,7 @@ export function LeadForm({
     e.preventDefault();
     setErrorMsg(null);
 
-    if (TURNSTILE_SITE_KEY && !turnstileToken) {
+    if (effectiveTurnstileSiteKey && !turnstileToken) {
       setErrorMsg("Mohon selesaikan verifikasi keamanan terlebih dahulu.");
       return;
     }
@@ -218,7 +222,7 @@ export function LeadForm({
           utmMedium: attribution.utmMedium,
           utmCampaign: attribution.utmCampaign,
           website,
-          ...(TURNSTILE_SITE_KEY ? { turnstileToken } : {}),
+          ...(effectiveTurnstileSiteKey ? { turnstileToken } : {}),
         }),
       });
 
@@ -447,7 +451,7 @@ export function LeadForm({
         </div>
       )}
 
-      {TURNSTILE_SITE_KEY && (
+      {effectiveTurnstileSiteKey && (
         <div
           ref={turnstileContainerRef}
           className="min-h-[65px]"
